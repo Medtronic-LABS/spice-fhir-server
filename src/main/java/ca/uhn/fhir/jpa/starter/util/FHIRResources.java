@@ -162,6 +162,8 @@ public class FHIRResources {
 	public static final String UNAUTHORIZED_MESSAGE = "{ \"message\": %s,\"Status\": %d}";
 	public static final String BEARER = "Bearer ";
 	public static final String APPLICATION_JSON = "text/x-json;charset=UTF-8";
+	public static final String META_DATA = "metadata";
+
 
 	protected static final List<String> ALL_RESOURCES = Arrays.asList(
 			SYSTEM_LEVEL_OPERATIONS, PATIENT, OBSERVATION, PRACTITIONER, PRACTITIONER_ROLE, ACCOUNT,
@@ -194,7 +196,7 @@ public class FHIRResources {
 			SUBSTANCE_NUCLEIC_ACID, SUBSTANCE_POLYMER, SUBSTANCE_PROTEIN, SUBSTANCE_REFERENCE_INFORMATION,
 			SUBSTANCE_SOURCE_MATERIAL, SUBSTANCE_SPECIFICATION, SUPPLY_DELIVERY, SUPPLY_REQUEST, TASK,
 			TERMINOLOGY_CAPABILITIES, TEST_REPORT, TEST_SCRIPT, VALUE_SET, VERIFICATION_RESULT,
-			VISION_PRESCRIPTION);
+			VISION_PRESCRIPTION,META_DATA);
 
 	private FHIRResources() {
 
