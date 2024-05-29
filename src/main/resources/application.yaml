@@ -13,9 +13,9 @@ spring:
   main:
     allow-circular-references: "${SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES}"
   flyway:
-    enabled: "${SPRING_FLYWAY_ENABLED}"
-    check-location: "${SPRING_FLYWAY_CHECK_LOCATION}"
-    baselineOnMigrate: "${SPRING_FLYWAY_BASELINE_ON_MIGRATE}"
+    enabled: true
+    check-location: true
+    baselineOnMigrate: true
   datasource:
     url: "${FHIR_DATASOURCE_URL}"
     username: "${FHIR_DATASOURCE_USERNAME}"
