@@ -27,8 +27,8 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                       "RelatedPerson"
                                                                                                                                     ],
                                                                                                                                     "type": "string",
-                                                                                                                                    "expression": "RelatedPerson.telecom.where(system='phone')",
-                                                                                                                                    "xpath": "f:RelatedPerson/f:telecom[f:system/@value='phone']/f:value",
+                                                                                                                                    "expression": "RelatedPerson.telecom.where(system=''phone'')",
+                                                                                                                                    "xpath": "f:RelatedPerson/f:telecom[f:system/@value=''phone'']/f:value",
                                                                                                                                     "xpathUsage": "normal"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
 
@@ -51,8 +51,8 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                   "Patient"
                                                                                                                                   ],
                                                                                                                                   "type": "string",
-                                                                                                                                  "expression": "Patient.telecom.where(system='phone')",
-                                                                                                                                  "xpath": "f:Patient/f:telecom[f:system/@value='phone']/f:value",
+                                                                                                                                  "expression": "Patient.telecom.where(system=''phone'')",
+                                                                                                                                  "xpath": "f:Patient/f:telecom[f:system/@value=''phone'']/f:value",
                                                                                                                                   "xpathUsage": "normal"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
 
@@ -75,8 +75,8 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                   "RelatedPerson"
                                                                                                                                   ],
                                                                                                                                   "type": "string",
-                                                                                                                                  "expression": "RelatedPerson.identifier.where(system='http://mdtlabs.com/patient-id').value",
-                                                                                                                                  "xpath": "f:RelatedPerson/f:identifier[f:system/@value='http://mdtlabs.com/patient-id']/f:value",
+                                                                                                                                  "expression": "RelatedPerson.identifier.where(system=''http://mdtlabs.com/patient-id'').value",
+                                                                                                                                  "xpath": "f:RelatedPerson/f:identifier[f:system/@value=''http://mdtlabs.com/patient-id'']/f:value",
                                                                                                                                   "xpathUsage": "normal"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
 
@@ -99,8 +99,8 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                   "Patient"
                                                                                                                                   ],
                                                                                                                                   "type": "string",
-                                                                                                                                  "expression": "Patient.identifier.where(system='http://mdtlabs.com/patient-id').value",
-                                                                                                                                  "xpath": "f:Patient/f:identifier[f:system/@value='http://mdtlabs.com/patient-id']/f:value",
+                                                                                                                                  "expression": "Patient.identifier.where(system=''http://mdtlabs.com/patient-id'').value",
+                                                                                                                                  "xpath": "f:Patient/f:identifier[f:system/@value=''http://mdtlabs.com/patient-id'']/f:value",
                                                                                                                                   "xpathUsage": "normal"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
 

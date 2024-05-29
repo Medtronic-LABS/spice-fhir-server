@@ -49,6 +49,9 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
         Pattern pattern = Pattern.compile(FHIRResources.FHIR_URI_REGEX);
         Matcher matcher = pattern.matcher(uri);
         log.info("Incoming request URI {} ", request.getRequestURI());
+        if (request.getRequestURI().contains(FHIRResources.SWAGGER)) {
+            return super.incomingRequestPreProcessed(request, response);
+        }
         try {
             if (StringUtils.isNoneBlank(token) && StringUtils.isNoneBlank(client)
                     && token.startsWith(FHIRResources.BEARER) && (matcher.matches()
