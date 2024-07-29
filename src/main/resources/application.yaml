@@ -2,6 +2,7 @@ app:
    validate-token-api: "${APP_VALIDATE_TOKEN_API}"
 server:
   port: "${FHIR_SERVER_PORT}"
+  max-http-header-size: 1048576
 
 management:
   endpoints:
