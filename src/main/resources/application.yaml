@@ -1,73 +1,69 @@
 app:
-   validate-token-api: "${APP_VALIDATE_TOKEN_API}"
+  validate-token-api: "${APP_VALIDATE_TOKEN_API}"
 server:
   port: "${FHIR_SERVER_PORT}"
-  max-http-header-size: 1048576
+  max-http-request-header-size: 1MB
 
 management:
   endpoints:
     web:
       exposure:
-        include: "${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE}"
-
+        include: "health,prometheus"
 spring:
   main:
-    allow-circular-references: "${SPRING_MAIN_ALLOW_CIRCULAR_REFERENCES}"
+    allow-circular-references: true
   flyway:
     enabled: true
-    check-location: true
     baselineOnMigrate: true
+    check-location: true
   datasource:
     url: "${FHIR_DATASOURCE_URL}"
     username: "${FHIR_DATASOURCE_USERNAME}"
     password: "${FHIR_DATASOURCE_PASSWORD}"
-    driverClassName: "${FHIR_DATASOURCE_DRIVER_CLASS_NAME}"
+    driverClassName: "org.postgresql.Driver"
   jpa:
     properties:
+      hibernate.format_sql: false
+      hibernate.show_sql: false
       hibernate.dialect: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgres94Dialect
       hibernate.search.enabled: false
-  
+
 hapi:
   fhir:
     cr:
       enabled: false
-
     cdshooks:
       enabled: true
       clientIdHeaderName: client_id
-
+    openapi_enabled: true
+    fhir_version: R4
     ig_runtime_upload_enabled: false
-    mdm_rules_json_location: "mdm-rules.json"
-    custom-bean-packages: "${HAPI_FHIR_CUSTOM_BEAN_PACKAGES}"
-    custom-interceptor-classes: "${HAPI_FHIR_CUSTOM_INTERCEPTOR_CLASSES}"
-    openapi_enabled: "${HAPI_FHIR_OPENAPI_ENABLED}"
-    fhir_version: "${HAPI_FHIR_FHIR_VERSION}"
-    cr_enabled: "${HAPI_FHIR_CR_ENABLED}"
     advanced_lucene_indexing: "${HAPI_FHIR_ADVANCED_LUCENE_INDEXING}"
-    bulk_export_enabled: "${HAPI_FHIR_BULK_EXPORT_ENABLED}"
-    bulk_import_enabled: "${HAPI_FHIR_BULK_IMPORT_ENABLED}"
-    narrative_enabled: "${HAPI_FHIR_NARRATIVE_ENABLED}"
-    mdm_enabled: "${HAPI_FHIR_MDM_ENABLED}"
+    bulk_export_enabled: false
+    bulk_import_enabled: false
+    narrative_enabled: false
+    mdm_enabled: false
+    mdm_rules_json_location: "mdm-rules.json"
+    custom-bean-packages: "ca.uhn.fhir.jpa.starter"
+    custom-interceptor-classes: "ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor"
     cors:
       allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS}"
       allowed_origin:
         - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN}"
-
-    search-coord-core-pool-size: "${HAPI_FHIR_SEARCH_COORD_CORE_POOL_SIZE}"
-    search-coord-max-pool-size: "${HAPI_FHIR_SEARCH_COORD_MAX_POOL_SIZE}"
-    search-coord-queue-capacity: "${HAPI_FHIR_SEARCH_COORD_QUEUE_CAPACITY}"
-
-    retain_cached_searches_mins: "${HAPI_FHIR_RETAIN_CACHED_SEARCHES_MINS}"
-    reuse_cached_search_results_millis: "${HAPI_FHIR_REUSE_CACHED_SEARCH_RESULTS_MILLIS}"
+    search-coord-core-pool-size: 20
+    search-coord-max-pool-size: 100
+    search-coord-queue-capacity: 200
+    retain_cached_searches_mins: 0
+    reuse_cached_search_results_millis: -1
     tester:
       home:
-        name: "${HAPI_FHIR_TESTER_HOME_NAME}"
+        name: Local Tester
         server_address: "${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS}"
-        refuse_to_fetch_third_party_urls: "${HAPI_FHIR_TESTER_HOME_REFUSE_TO_FETCH_THIRD_PARTY_URLS}"
-        fhir_version: "${HAPI_FHIR_TESTER_HOME_FHIR_VERSION}"
+        refuse_to_fetch_third_party_urls: false
+        fhir_version: R4
       global:
-        name: "${HAPI_FHIR_TESTER_GLOBAL_NAME}"
-        server_address: "${HAPI_FHIR_TESTER_GLOBAL_SERVER_ADDRESS}"
-        refuse_to_fetch_third_party_urls: "${HAPI_FHIR_TESTER_GLOBAL_REFUSE_TO_FETCH_THIRD_PARTY_URLS}"
-        fhir_version: "${HAPI_FHIR_TESTER_GLOBAL_FHIR_VERSION}"
-    inline_resource_storage_below_size: "${HAPI_FHIR_INLINE_RESOURCE_STORAGE_BELOW_SIZE}"
+        name: Global Tester
+        server_address: "http://hapi.fhir.org/baseR4"
+        refuse_to_fetch_third_party_urls: false
+        fhir_version: R4
+    inline_resource_storage_below_size: 4000
