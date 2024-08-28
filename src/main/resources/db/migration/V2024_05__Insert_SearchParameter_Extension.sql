@@ -112,7 +112,7 @@ INSERT INTO public.hfj_res_ver
 (pid, partition_date, partition_id, res_deleted_at, res_version, has_tags, res_published, res_updated, res_encoding, request_id, res_text, res_id, res_text_vc, res_type, res_ver, source_uri)
 VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 'JSON', NULL, NULL, currval('SEQ_HFJ_RESOURCE'), '{
                                                                                                                                     "resourceType": "StructureDefinition",
-                                                                                                                                    "url": "http://mdtlabs.com/fhir/StructureDefinition/ExtensionIsPregnantYesorNo",
+                                                                                                                                    "url": "http://mdtlabs.com/fhir/StructureDefinition/pregnant-status",
                                                                                                                                     "name": "ExtensionIsPregnantYesorNo",
                                                                                                                                     "title": "Is Pregnant Yes or No Extension",
                                                                                                                                     "status": "active",
@@ -157,7 +157,7 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                         "Patient"
                                                                                                                                   ],
                                                                                                                                   "type": "string",
-                                                                                                                                  "expression": "Patient.extension.where(url=''http://mdtlabs.com/fhir/StructureDefinition/ExtensionIsPregnantYesorNo'')"
+                                                                                                                                  "expression": "Patient.extension.where(url=''http://mdtlabs.com/fhir/StructureDefinition/pregnant-status'')"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
 
 INSERT INTO public.hfj_resource
@@ -179,5 +179,28 @@ VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 
                                                                                                                                       "RelatedPerson"
                                                                                                                                   ],
                                                                                                                                   "type": "string",
-                                                                                                                                  "expression": "RelatedPerson.extension.where(url=''http://mdtlabs.com/fhir/StructureDefinition/ExtensionIsPregnantYesorNo'')"
+                                                                                                                                  "expression": "RelatedPerson.extension.where(url=''http://mdtlabs.com/fhir/StructureDefinition/pregnant-status'')"
                                                                                                                                   }', 'SearchParameter', 1, NULL);
+
+INSERT INTO public.hfj_resource
+(res_id, partition_date, partition_id, res_deleted_at, res_version, has_tags, res_published, res_updated, fhir_id, sp_has_links, hash_sha256, sp_index_status, res_language, sp_cmpstr_uniq_present, sp_cmptoks_present, sp_coords_present, sp_date_present, sp_number_present, sp_quantity_nrml_present, sp_quantity_present, sp_string_present, sp_token_present, sp_uri_present, res_type, search_url_present, res_ver)
+VALUES(nextval('SEQ_HFJ_RESOURCE'), NULL, NULL, NULL, 'R4', false, now(), now(), currval('SEQ_HFJ_RESOURCE'), false, NULL, 1, NULL, false, false, false, false, false, false, false, true, true, true, 'SearchParameter', false, 1);
+
+INSERT INTO public.hfj_res_ver
+(pid, partition_date, partition_id, res_deleted_at, res_version, has_tags, res_published, res_updated, res_encoding, request_id, res_text, res_id, res_text_vc, res_type, res_ver, source_uri)
+VALUES(nextval('SEQ_HFJ_RES_VER'), NULL, NULL, NULL, 'R4', false, now(), now(), 'JSON', NULL, NULL, currval('SEQ_HFJ_RESOURCE'), '{
+                                                                                                                                    "resourceType": "SearchParameter",
+                                                                                                                                    "url": "http://mdtlabs.com/fhir/SearchParameter/Provenance-onBehalfOf",
+                                                                                                                                    "name": "Search Provenance by Organization",
+                                                                                                                                    "status": "active",
+                                                                                                                                    "publisher": "Medtronic LABS",
+                                                                                                                                    "description": "Search Provenance by Organization",
+                                                                                                                                    "purpose": "Need to search for Provenance by Organization",
+                                                                                                                                    "code": "on-behalf-of",
+                                                                                                                                    "base": [
+                                                                                                                                      "Provenance"
+                                                                                                                                    ],
+                                                                                                                                    "type": "reference",
+                                                                                                                                    "expression": "Provenance.agent.onBehalfOf"
+                                                                                                                                  }', 'SearchParameter', 1, NULL);
+
