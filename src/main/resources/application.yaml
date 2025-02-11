@@ -21,6 +21,9 @@ spring:
     username: "${FHIR_DATASOURCE_USERNAME}"
     password: "${FHIR_DATASOURCE_PASSWORD}"
     driverClassName: "org.postgresql.Driver"
+    hikari:
+      maximumPoolSize: 50
+      connectionTimeout: 600000
   jpa:
     properties:
       hibernate.format_sql: false
