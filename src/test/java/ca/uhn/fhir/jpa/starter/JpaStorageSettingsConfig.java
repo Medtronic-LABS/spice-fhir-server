@@ -14,7 +14,6 @@ public class JpaStorageSettingsConfig {
 	@Bean
 	public JpaStorageSettings storageSettings() {
 		JpaStorageSettings retVal = new JpaStorageSettings();
-
 		retVal.addSupportedSubscriptionType(Subscription.SubscriptionChannelType.WEBSOCKET);
 		retVal.addSupportedSubscriptionType(Subscription.SubscriptionChannelType.MESSAGE);
 		return retVal;

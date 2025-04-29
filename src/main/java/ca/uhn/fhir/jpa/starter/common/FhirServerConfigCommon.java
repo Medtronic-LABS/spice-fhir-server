@@ -97,6 +97,7 @@ public class FhirServerConfigCommon {
 
 		// This option always uses a fresh count statement for all history invocations.
 		jpaStorageSettings.setHistoryCountMode(HistoryCountModeEnum.COUNT_ACCURATE);
+		jpaStorageSettings.setMaximumIncludesToLoadPerPage(5000);
 		jpaStorageSettings.setIndexMissingFields(
 				appProperties.getEnable_index_missing_fields()
 						? StorageSettings.IndexEnabledEnum.ENABLED
