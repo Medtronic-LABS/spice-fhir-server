@@ -1,11 +1,19 @@
 # -------------------------------------------------------------------------------------
+# SPICE Custom Properties
+# -------------------------------------------------------------------------------------
+app:
+  validate-token-api: "${APP_VALIDATE_TOKEN_API}"
+  auth-enabled: "${FHIR_SERVER_AUTH_ENABLED:true}"
+
+# -------------------------------------------------------------------------------------
 # Server & Spring Boot
 # -------------------------------------------------------------------------------------
 server:
   # Uncomment to serve FHIR under a non-default context path (e.g., /example/path/fhir)
   # servlet:
   #   context-path: /example/path
-  port: 8080
+  port: "${FHIR_SERVER_PORT:8080}"
+  max-http-request-header-size: 1MB
   tomcat:
     # allow | as a separator in URLs
     relaxed-query-chars: "|"
@@ -80,7 +88,7 @@ spring:
         name: FHIR MCP Server
         version: 1.0.0
         instructions: "This server provides access to a FHIR RESTful API. You can use it to query FHIR resources, perform operations, and retrieve data in a structured format."
-        enabled: true
+        enabled: false
         streamable-http:
           mcp-endpoint: /mcp/messages
 
@@ -98,19 +106,18 @@ spring:
     exclude: org.springframework.boot.autoconfigure.elasticsearch.ElasticsearchRestClientAutoConfiguration
 
   flyway:
-    enabled: false
+    enabled: true
     baseline-on-migrate: true
     fail-on-missing-locations: false
 
   datasource:
-    # url: "jdbc:h2:file:./target/database/h2"
-    url: jdbc:h2:mem:test_mem
-    username: sa
-    password: null
-    driver-class-name: org.h2.Driver
-    # max-active: 15     # (ignored with HikariCP; use hikari.maximum-pool-size)
+    url: "${FHIR_DATASOURCE_URL}"
+    username: "${FHIR_DATASOURCE_USERNAME}"
+    password: "${FHIR_DATASOURCE_PASSWORD}"
+    driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 10
+      maximum-pool-size: 50
+      connection-timeout: 600000
 
   jpa:
     properties:
@@ -120,7 +127,7 @@ spring:
         # Hibernate dialect is auto-detected except for H2/Postgres.
         # If using H2:     ca.uhn.fhir.jpa.model.dialect.HapiFhirH2Dialect
         # If using Postgres: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
-        dialect: ca.uhn.fhir.jpa.model.dialect.HapiFhirH2Dialect
+        dialect: ${HIBERNATE_DIALECT:ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect}
 
         # --- Optional Hibernate DDL & tuning (commented out from source) ---
         hbm2ddl:
@@ -262,7 +269,7 @@ hapi:
         terminology_parameter_mode: FILTER_IN_MEMORY       # AUTO | USE_VALUE_SET_URL | USE_INLINE_CODES | FILTER_IN_MEMORY
         profile_mode: DECLARED                             # ENFORCED | DECLARED | OPTIONAL | TRUST | OFF
     cdshooks:
-      enabled: false
+      enabled: true
       clientIdHeaderName: client_id
 
     # -------------------------------------------------------------------------------
@@ -368,9 +375,31 @@ hapi:
     # K. CORS
     # -------------------------------------------------------------------------------
     cors:
-      allow_Credentials: true
+      allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS:false}"
       allowed_origin:
-        - "*"
+        - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN:*}"
+      # If you enable allow_Credentials=true, use explicit origins instead of "*".
+      # Optional overrides. If omitted, built-in defaults are used.
+      # allowed_headers:
+      #   - Origin
+      #   - Accept
+      #   - Content-Type
+      #   - Authorization
+      #   - Cache-Control
+      #   - If-Match
+      #   - If-None-Match
+      # exposed_headers:
+      #   - Location
+      #   - Content-Location
+      #   - ETag
+      # allowed_methods:
+      #   - GET
+      #   - POST
+      #   - PUT
+      #   - DELETE
+      #   - OPTIONS
+      #   - PATCH
+      #   - HEAD
 
     # -------------------------------------------------------------------------------
     # L. Search Orchestration
@@ -394,8 +423,8 @@ hapi:
     # -------------------------------------------------------------------------------
     # comma-separated package names, will be @ComponentScan'ed by Spring to allow for creating custom Spring beans
 
-    # custom-bean-packages:
-    # custom-interceptor-classes:
+    custom-bean-packages: "ca.uhn.fhir.jpa.starter"
+    custom-interceptor-classes: "ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor"
     # custom-provider-classes:
     
     # store_meta_source_information: NONE
@@ -473,9 +502,18 @@ hapi:
     # -------------------------------------------------------------------------------
     # S. Testers (webui)
     # -------------------------------------------------------------------------------
+    retain_cached_searches_mins: 0
+    reuse_cached_search_results_millis: -1
+    inline_resource_storage_below_size: 4000
+
     tester:
       home:
         name: Local Tester
-        server_address: 'http://localhost:8080/fhir'
+        server_address: "${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS:http://localhost:8080/fhir}"
+        refuse_to_fetch_third_party_urls: false
+        fhir_version: R4
+      global:
+        name: Global Tester
+        server_address: "http://hapi.fhir.org/baseR4"
         refuse_to_fetch_third_party_urls: false
         fhir_version: R4
