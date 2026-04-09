@@ -54,9 +54,24 @@ These files exist in upstream but have been modified for production use. When me
 | `hapi.fhir.cors.allowed_origin[0]` | `HAPI_FHIR_CORS_ALLOWED_ORIGIN` | `*` | Allowed CORS origin |
 | `hapi.fhir.tester.home.server_address` | `HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS` | `http://localhost:8080/fhir` | Tester UI server URL |
 
+## Known Migration Notes
+
+### HAPI FHIR 7→8 Flyway history mismatch
+HAPI 7.x applied an internal `V1` schema migration via Flyway. HAPI 8.x no longer ships
+that script at the same classpath location, so Flyway would fail with
+`Detected applied migration not resolved locally: 1`.
+
+The setting `spring.flyway.ignore-migration-patterns: "*:missing"` in `application.yaml`
+suppresses this. It is intentional and safe — it only skips validation for scripts that
+are recorded in the DB history but absent from the classpath. Our own `V2024_*` / `V2025_*`
+migrations are present and will still run normally.
+
+If you ever need to run `flyway repair` to clean up the history instead, that is also valid
+(removes the orphaned V1 row from `flyway_schema_history`), and then this setting can be removed.
+
 ## Upgrade Checklist
 
-When upgrading to a new upstream version (`git merge upstream/master`):
+When upgrading to a new upstream version (`git merge image/vX.Y.Z-1`):
 
 1. Resolve conflicts in `application.yaml` — check if upstream added new required settings.
 2. Resolve conflicts in `pom.xml` — ensure Flyway dependencies are retained.
