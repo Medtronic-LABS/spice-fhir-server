@@ -7,14 +7,11 @@ sources:
   - https://github.com/hapifhir/hapi-fhir-jpaserver-starter
 dependencies:
   - name: postgresql
-    version: 16.7.27
+    version: 13.2.27
     repository: oci://registry-1.docker.io/bitnamicharts
     condition: postgresql.enabled
-  - name: common
-    repository: oci://registry-1.docker.io/bitnamicharts
-    version: 2.31.3
-appVersion: 8.6.0
-version: 0.22.0
+appVersion: 6.10.1
+version: 0.15.0
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/containsSecurityUpdates: "false"
@@ -27,4 +24,8 @@ annotations:
     # When using the list of objects option the valid supported kinds are
     # added, changed, deprecated, removed, fixed, and security.
     - kind: changed
-      description: "Use the bitnamilegacy repos for the images. See <https://github.com/bitnami/containers/issues/83267>."
+      description: updated starter image to 6.10.1
+    - kind: changed
+      description: updated curlimages/curl to 8.5.0
+    - kind: changed
+      description: "updated postgresql sub-chart to 13.2.27. ⚠️: this updates the used PostgreSQL image from v15 to v16."
