@@ -109,11 +109,6 @@ spring:
     enabled: true
     baseline-on-migrate: true
     fail-on-missing-locations: false
-    # HAPI FHIR 7→8 upgrade: V1 was an internal HAPI migration applied by the old JAR.
-    # HAPI 8.x no longer ships that script at the same classpath location, so Flyway
-    # would fail validation finding a history record with no corresponding file.
-    # "*:missing" tells Flyway to ignore applied migrations whose scripts are absent.
-    ignore-migration-patterns: "*:missing"
 
   datasource:
     url: "${FHIR_DATASOURCE_URL}"
