@@ -32,6 +32,14 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	@Value("${app.validate-token-api}")
 	private String targetUrl;
 
+	@Value("${app.auth-enabled:true}")
+	private boolean authEnabled;
+
+	@jakarta.annotation.PostConstruct
+	public void logAuthConfig() {
+		log.info("AuthenticationInterceptor initialized: auth-enabled={}", authEnabled);
+	}
+
 	/**
 	 * Overrides the incomingRequestPreProcessed method to handle authentication
 	 * logic.
@@ -42,6 +50,9 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	 */
 	@Override
 	public boolean incomingRequestPreProcessed(HttpServletRequest request, HttpServletResponse response) {
+		if (!authEnabled) {
+			return super.incomingRequestPreProcessed(request, response);
+		}
 		String uri = request.getRequestURI();
 		String token = request.getHeader(HttpHeaders.AUTHORIZATION);
 		String client = request.getHeader(FHIRResources.CLIENT);

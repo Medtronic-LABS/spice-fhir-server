@@ -1,5 +1,6 @@
 app:
   validate-token-api: "${APP_VALIDATE_TOKEN_API}"
+  auth-enabled: "${FHIR_SERVER_AUTH_ENABLED:true}"
 server:
   port: "${FHIR_SERVER_PORT}"
   max-http-request-header-size: 1MB
