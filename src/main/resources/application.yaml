@@ -109,6 +109,11 @@ spring:
     enabled: true
     baseline-on-migrate: true
     fail-on-missing-locations: false
+    # HAPI FHIR 7→8 upgrade: V1 was an internal HAPI migration applied by the old JAR.
+    # HAPI 8.x no longer ships that script, leaving an orphaned row in flyway_schema_history.
+    # This setting suppresses the resulting validation error on any env previously running 7.x.
+    # Safe to keep permanently — only ignores history rows with no corresponding script on disk.
+    ignore-migration-patterns: "*:missing"
 
   datasource:
     url: "${FHIR_DATASOURCE_URL}"

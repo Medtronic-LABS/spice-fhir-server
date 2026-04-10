@@ -58,15 +58,20 @@ These files exist in upstream but have been modified for production use. When me
 
 ### HAPI FHIR 7→8 Flyway history mismatch
 HAPI 7.x applied an internal `V1` schema migration via Flyway. HAPI 8.x no longer ships
-that script at the same classpath location. The orphaned `V1` row has been removed from
-`flyway_schema_history` via:
+that script at the same classpath location, leaving an orphaned row in `flyway_schema_history`
+on any database previously running 7.x. This causes a `FlywayValidateException` on startup.
 
-```sql
-DELETE FROM flyway_schema_history WHERE version = '1';
+**Fix (permanent, in `application.yaml`):**
+```yaml
+spring:
+  flyway:
+    ignore-migration-patterns: "*:missing"
 ```
+This setting is already in place. It tells Flyway to silently skip validation for any history
+row whose script is absent from the classpath. It is safe to keep permanently — our own
+`V2024_*` / `V2025_*` migrations are present on disk and are unaffected.
 
-Any existing deployment upgraded from 7.x will need this run once against its database.
-New deployments are unaffected.
+New deployments (fresh databases with no prior HAPI 7.x history) are also unaffected.
 
 ## Upgrade Checklist
 
