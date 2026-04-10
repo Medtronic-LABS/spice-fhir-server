@@ -58,16 +58,15 @@ These files exist in upstream but have been modified for production use. When me
 
 ### HAPI FHIR 7→8 Flyway history mismatch
 HAPI 7.x applied an internal `V1` schema migration via Flyway. HAPI 8.x no longer ships
-that script at the same classpath location, so Flyway would fail with
-`Detected applied migration not resolved locally: 1`.
+that script at the same classpath location. The orphaned `V1` row has been removed from
+`flyway_schema_history` via:
 
-The setting `spring.flyway.ignore-migration-patterns: "*:missing"` in `application.yaml`
-suppresses this. It is intentional and safe — it only skips validation for scripts that
-are recorded in the DB history but absent from the classpath. Our own `V2024_*` / `V2025_*`
-migrations are present and will still run normally.
+```sql
+DELETE FROM flyway_schema_history WHERE version = '1';
+```
 
-If you ever need to run `flyway repair` to clean up the history instead, that is also valid
-(removes the orphaned V1 row from `flyway_schema_history`), and then this setting can be removed.
+Any existing deployment upgraded from 7.x will need this run once against its database.
+New deployments are unaffected.
 
 ## Upgrade Checklist
 
