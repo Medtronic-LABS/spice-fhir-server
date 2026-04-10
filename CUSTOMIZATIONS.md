@@ -74,7 +74,12 @@ When upgrading to a new upstream version (`git merge image/vX.Y.Z-1`):
 
 1. Resolve conflicts in `application.yaml` — check if upstream added new required settings.
 2. Resolve conflicts in `pom.xml` — ensure Flyway dependencies are retained.
-3. Check if Helm chart templates changed in ways that affect our deployment (`charts/`).
-4. Verify `HapiFhirPostgresDialect` class name hasn't changed (was renamed in v8).
-5. Run `mvn clean package -DskipTests` to confirm compilation.
-6. Run integration tests and smoke-test auth: unauthenticated request should return 401.
+3. Check upstream `Dockerfile` for version bumps to the Maven builder image and the
+   OpenTelemetry Java agent — these don't appear in `pom.xml` diffs and are easy to miss:
+   ```bash
+   git diff image/vOLD-1 image/vNEW-1 -- Dockerfile
+   ```
+4. Check if Helm chart templates changed in ways that affect our deployment (`charts/`).
+5. Verify `HapiFhirPostgresDialect` class name hasn't changed (was renamed in v8).
+6. Run `mvn clean package -DskipTests` to confirm compilation.
+7. Run integration tests and smoke-test auth: unauthenticated request should return 401.
