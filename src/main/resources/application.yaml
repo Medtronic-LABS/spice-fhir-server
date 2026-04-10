@@ -476,23 +476,24 @@ hapi:
     #     url: "https://hapi.fhir.org/baseR4/"
 
     # -------------------------------------------------------------------------------
-    # Q. Subscriptions (disabled by default)
+    # Q. Subscriptions
+    # Toggle via env vars: FHIR_SUBSCRIPTION_RESTHOOK_ENABLED, FHIR_SUBSCRIPTION_WEBSOCKET_ENABLED
     # -------------------------------------------------------------------------------
-    # subscription:
-    #   resthook_enabled: true
-    #   websocket_enabled: false
-    #   polling_interval_ms: 5000
-    #   immediately_queued: false
-    #   email:
-    #     from: some@test.com
-    #     host: google.com
-    #     port:
-    #     username:
-    #     password:
-    #     auth:
-    #       startTlsEnable:
-    #       startTlsRequired:
-    #       quitWait:
+    subscription:
+      resthook_enabled: "${FHIR_SUBSCRIPTION_RESTHOOK_ENABLED:false}"
+      websocket_enabled: "${FHIR_SUBSCRIPTION_WEBSOCKET_ENABLED:false}"
+      # polling_interval_ms: 5000
+      # immediately_queued: false
+      # email:
+      #   from: some@test.com
+      #   host: google.com
+      #   port:
+      #   username:
+      #   password:
+      #   auth:
+      #     startTlsEnable:
+      #     startTlsRequired:
+      #     quitWait:
 
     # -------------------------------------------------------------------------------
     # R. LastN (analytics)
