@@ -15,6 +15,12 @@ server:
   port: "${FHIR_SERVER_PORT:8080}"
   max-http-request-header-size: 1MB
   tomcat:
+    threads:
+      max: ${TOMCAT_THREADS_MAX:200}
+      min-spare: ${TOMCAT_THREADS_MIN_SPARE:20}
+    accept-count: ${TOMCAT_ACCEPT_COUNT:100}
+    max-connections: ${TOMCAT_MAX_CONNECTIONS:2000}
+    connection-timeout: ${TOMCAT_CONNECTION_TIMEOUT:20000}
     # allow | as a separator in URLs
     relaxed-query-chars: "|"
 
@@ -122,10 +128,16 @@ spring:
     password: "${FHIR_DATASOURCE_PASSWORD}"
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 50
-      connection-timeout: 600000
-
+      maximumPoolSize: ${FHIR_DB_MAX_POOL_SIZE:100}
+      minimumIdle: ${FHIR_DB_MIN_IDLE:10}
+      connectionTimeout: ${FHIR_DB_CONNECTION_TIMEOUT:30000}
+      idleTimeout: ${FHIR_DB_IDLE_TIMEOUT:300000}
+      maxLifetime: ${FHIR_DB_MAX_LIFETIME:1800000}
+      leakDetectionThreshold: ${FHIR_DB_LEAK_DETECTION:30000}
+      validationTimeout: ${FHIR_DB_VALIDATION_TIMEOUT:5000}
+      poolName: FhirServerHikariCP
   jpa:
+    open-in-view: ${JPA_OPEN_IN_VIEW:false}
     properties:
       hibernate:
         format_sql: false
@@ -383,136 +395,12 @@ hapi:
     cors:
       allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS:false}"
       allowed_origin:
-        - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN:*}"
-      # If you enable allow_Credentials=true, use explicit origins instead of "*".
-      # Optional overrides. If omitted, built-in defaults are used.
-      # allowed_headers:
-      #   - Origin
-      #   - Accept
-      #   - Content-Type
-      #   - Authorization
-      #   - Cache-Control
-      #   - If-Match
-      #   - If-None-Match
-      # exposed_headers:
-      #   - Location
-      #   - Content-Location
-      #   - ETag
-      # allowed_methods:
-      #   - GET
-      #   - POST
-      #   - PUT
-      #   - DELETE
-      #   - OPTIONS
-      #   - PATCH
-      #   - HEAD
-
-    # -------------------------------------------------------------------------------
-    # L. Search Orchestration
-    # -------------------------------------------------------------------------------
-    search-coord-core-pool-size: 20
-    search-coord-max-pool-size: 100
-    search-coord-queue-capacity: 200
-    # Search Prefetch Thresholds.
-    # This setting sets the number of search results to prefetch. For example, if this list
-    # is set to [100, 1000, -1] then the server will initially load 100 results and not
-    # attempt to load more. If the user requests subsequent page(s) of results and goes
-    # past 100 results, the system will load the next 900 (up to the following threshold of 1000).
-    # The system will progressively work through these thresholds.
-    # A threshold of -1 means to load all results. Note that if the final threshold is a
-    # number other than -1, the system will never prefetch more than the given number.
-    # CSV list; -1 as final value means "all"
-    search_prefetch_thresholds: 13,503,2003,-1
-
-    # -------------------------------------------------------------------------------
-    # M. Extensibility (custom beans / interceptors / providers)
-    # -------------------------------------------------------------------------------
-    # comma-separated package names, will be @ComponentScan'ed by Spring to allow for creating custom Spring beans
-
-    custom-bean-packages: "ca.uhn.fhir.jpa.starter"
-    custom-interceptor-classes: "ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor"
-    # custom-provider-classes:
-    
-    # store_meta_source_information: NONE
-    # bundle_batch_pool_size: 10
-    # bundle_batch_pool_max_size: 50
-
-    # -------------------------------------------------------------------------------
-    # N. Logging
-    # -------------------------------------------------------------------------------
-    # logger:
-    #   error_format: "ERROR - ${requestVerb} ${requestUrl}"
-    #   format: >-
-    #     Path[${servletPath}] Source[${requestHeader.x-forwarded-for}]
-    #     Operation[${operationType} ${operationName} ${idOrResourceName}]
-    #     UA[${requestHeader.user-agent}] Params[${requestParameters}]
-    #     ResponseEncoding[${responseEncodingNoDefault}]
-    #   log_exceptions: true
-    #   name: fhirtest.access
-
-    # -------------------------------------------------------------------------------
-    # O. Storage / Pagination / Caching
-    # -------------------------------------------------------------------------------
-    # max_binary_size: 104857600
-    # max_page_size: 200
-    # retain_cached_searches_mins: 60
-    # reuse_cached_search_results_millis: 60000
-    #   validation:
-    #     requests_enabled: true
-    #     responses_enabled: true
-    #   binary_storage_enabled: true
-    #   binary_storage_mode: FILESYSTEM
-    #   binary_storage_filesystem_base_directory: /binstore
-    # When binary_storage_mode is FILESYSTEM and this value is not set,
-    # the starter defaults to 102400 bytes so smaller binaries stay inline.
-    binary_storage_minimum_binary_size: 4000
-
-    # -------------------------------------------------------------------------------
-    # P. Remote Terminology Service (disabled by default)
-    # -------------------------------------------------------------------------------
-    # remote_terminology_service:
-    #   all:
-    #     system: "*"
-    #     url: "https://tx.fhir.org/r4/"
-    #   snomed:
-    #     system: "http://snomed.info/sct"
-    #     url: "https://tx.fhir.org/r4/"
-    #   loinc:
-    #     system: "http://loinc.org"
-    #     url: "https://hapi.fhir.org/baseR4/"
-
-    # -------------------------------------------------------------------------------
-    # Q. Subscriptions
-    # Toggle via env vars: FHIR_SUBSCRIPTION_RESTHOOK_ENABLED, FHIR_SUBSCRIPTION_WEBSOCKET_ENABLED
-    # -------------------------------------------------------------------------------
-    subscription:
-      resthook_enabled: "${FHIR_SUBSCRIPTION_RESTHOOK_ENABLED:false}"
-      websocket_enabled: "${FHIR_SUBSCRIPTION_WEBSOCKET_ENABLED:false}"
-      # polling_interval_ms: 5000
-      # immediately_queued: false
-      # email:
-      #   from: some@test.com
-      #   host: google.com
-      #   port:
-      #   username:
-      #   password:
-      #   auth:
-      #     startTlsEnable:
-      #     startTlsRequired:
-      #     quitWait:
-
-    # -------------------------------------------------------------------------------
-    # R. LastN (analytics)
-    # -------------------------------------------------------------------------------
-    # lastn_enabled: true
-    
-    # -------------------------------------------------------------------------------
-    # S. Testers (webui)
-    # -------------------------------------------------------------------------------
-    retain_cached_searches_mins: 0
-    reuse_cached_search_results_millis: -1
-    inline_resource_storage_below_size: 4000
-
+        - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN}"
+    search-coord-core-pool-size: ${HAPI_SEARCH_COORD_CORE:20}
+    search-coord-max-pool-size: ${HAPI_SEARCH_COORD_MAX:60}
+    search-coord-queue-capacity: ${HAPI_SEARCH_COORD_QUEUE:500}
+    retain_cached_searches_mins: ${HAPI_RETAIN_CACHED_SEARCHES_MINS:5}
+    reuse_cached_search_results_millis: ${HAPI_REUSE_CACHED_SEARCH_MILLIS:60000}
     tester:
       home:
         name: Local Tester
