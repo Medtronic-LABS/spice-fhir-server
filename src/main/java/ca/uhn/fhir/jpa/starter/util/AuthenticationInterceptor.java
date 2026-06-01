@@ -91,7 +91,7 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	private boolean isFhirResourceRequest(String uri) {
 		List<String> resources = FHIRResources.ALL_RESOURCES;
 		return resources.stream().anyMatch(resource -> uri
-			.contains(FHIRResources.BACK_SLASH + FHIRResources.FHIR + FHIRResources.BACK_SLASH + resource));
+			.contains(FHIRResources.BACK_SLASH + FHIRResources.FHIR + FHIRResources.BACK_SLASH + resource)) || uri.contains("reindex");
 	}
 
 	/**
