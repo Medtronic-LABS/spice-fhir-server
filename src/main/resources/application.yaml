@@ -27,7 +27,10 @@ management:
     enabled-by-default: false
     web:
       exposure:
-        include: "health"  # or "info,health,prometheus,metrics" or "*" for all
+        include: "health,info"
+  info:
+    env:
+      enabled: true
   endpoint:
     info:
       enabled: true
@@ -188,3 +191,7 @@ hapi:
         refuse_to_fetch_third_party_urls: false
         fhir_version: R4
     inline_resource_storage_below_size: 4000
+
+info:
+  git:
+    commit: ${GIT_COMMIT:unknown}
