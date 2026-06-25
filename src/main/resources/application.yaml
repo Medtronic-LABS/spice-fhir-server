@@ -28,6 +28,12 @@ management:
     web:
       exposure:
         include: "health,info"
+      cors:
+        # Actuator CORS is separate from HAPI FHIR CorsInterceptor; WebMvc CORS does not apply here.
+        allowed-origin-patterns: "${HAPI_FHIR_CORS_ALLOWED_ORIGIN:*}"
+        allowed-methods: "*"
+        allowed-headers: "*"
+        allow-credentials: ${HAPI_FHIR_CORS_ALLOW_CREDENTIALS:false}
   info:
     env:
       enabled: true
