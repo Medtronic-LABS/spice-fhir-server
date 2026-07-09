@@ -184,7 +184,7 @@ hapi:
     search-coord-max-pool-size: ${HAPI_SEARCH_COORD_MAX:60}
     search-coord-queue-capacity: ${HAPI_SEARCH_COORD_QUEUE:500}
     retain_cached_searches_mins: ${HAPI_RETAIN_CACHED_SEARCHES_MINS:5}
-    reuse_cached_search_results_millis: ${HAPI_REUSE_CACHED_SEARCH_MILLIS:60000}
+    reuse_cached_search_results_millis: ${HAPI_REUSE_CACHED_SEARCH_MILLIS:0}
     tester:
       home:
         name: Local Tester
