@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 		"spring.datasource.url=jdbc:h2:mem:dbr5_dbpm",
 		"spring.jpa.properties.hibernate.search.backend.directory.type=local-heap",
 		"hapi.fhir.fhir_version=r5",
+		"hapi.fhir.partitioning.enabled=true",
 		"hapi.fhir.partitioning.database_partition_mode_enabled=true",
 		"hapi.fhir.partitioning.patient_id_partitioning_mode=true"
 	})

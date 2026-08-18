@@ -102,9 +102,11 @@ spring:
         # If using Postgres: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
         dialect: ${HIBERNATE_DIALECT:ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect}
 
-        # --- Optional Hibernate DDL & tuning (commented out from source) ---
+        # UHIS-1883: never auto-mutate schema in partition mode — Flyway owns DDL
+        # (V2026_08_02_000 conversion). Use validate so boot fails loud on drift.
+        # H2 Surefire overrides this to update (Flyway disabled in application-test.yaml).
         hbm2ddl:
-          auto: update
+          auto: ${HIBERNATE_HBM2DDL_AUTO:validate}
         jdbc:
           batch_size: 20
         cache:
@@ -168,18 +170,32 @@ hapi:
     openapi_enabled: true
     fhir_version: R4
     ig_runtime_upload_enabled: false
-    advanced_lucene_indexing: "${HAPI_FHIR_ADVANCED_LUCENE_INDEXING}"
+    advanced_lucene_indexing: "${HAPI_FHIR_ADVANCED_LUCENE_INDEXING:false}"
     bulk_export_enabled: false
     bulk_import_enabled: false
     narrative_enabled: false
     mdm_enabled: false
     mdm_rules_json_location: "mdm-rules.json"
+    # UHIS-1878: district partitioning. Presence of this block activates partitioning
+    # (see OnPartitionModeEnabled). request_tenant mode = URL-path tenant (/{district}/...);
+    # database_partition_mode folds partition_id into PKs so Postgres native partitioning is possible.
+    partitioning:
+      enabled: ${FHIR_PARTITION_ENABLED:true}
+      database_partition_mode_enabled: ${FHIR_PARTITION_DB_MODE:true}
+      request_tenant_partitioning_mode: ${FHIR_PARTITION_REQUEST_TENANT:true}
+      patient_id_partitioning_mode: ${FHIR_PARTITION_PATIENT_ID:false}
+      allow_references_across_partitions: ${FHIR_PARTITION_ALLOW_XREF:true}
+      default_partition_id: ${FHIR_PARTITION_DEFAULT_ID:0}
+      partitioning_include_in_search_hashes: ${FHIR_PARTITION_INCLUDE_HASHES:false}
+      conditional_create_duplicate_identifiers_enabled: ${FHIR_PARTITION_COND_CREATE_DUP:false}
+      # Per-district seq_resource_id_pN blocks (onboarding order). H2 tests set false.
+      per_district_res_id_blocks_enabled: ${FHIR_PARTITION_PER_DISTRICT_RES_ID:true}
     custom-bean-packages: "ca.uhn.fhir.jpa.starter"
     custom-interceptor-classes: "ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor"
     cors:
-      allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS}"
+      allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS:false}"
       allowed_origin:
-        - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN}"
+        - "${HAPI_FHIR_CORS_ALLOWED_ORIGIN:*}"
     search-coord-core-pool-size: ${HAPI_SEARCH_COORD_CORE:20}
     search-coord-max-pool-size: ${HAPI_SEARCH_COORD_MAX:60}
     search-coord-queue-capacity: ${HAPI_SEARCH_COORD_QUEUE:500}
@@ -188,7 +204,7 @@ hapi:
     tester:
       home:
         name: Local Tester
-        server_address: "${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS}"
+        server_address: "${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS:http://localhost:8080/fhir}"
         refuse_to_fetch_third_party_urls: false
         fhir_version: R4
       global:

@@ -29,6 +29,8 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 
 	private static final Logger log = LoggerFactory.getLogger(AuthenticationInterceptor.class);
 
+	private static final Pattern BASE_ENDPOINT_PATTERN = Pattern.compile(FHIRResources.FHIR_URI_REGEX);
+
 	@Value("${app.validate-token-api}")
 	private String targetUrl;
 
@@ -56,16 +58,13 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		String uri = request.getRequestURI();
 		String token = request.getHeader(HttpHeaders.AUTHORIZATION);
 		String client = request.getHeader(FHIRResources.CLIENT);
-		Pattern pattern = Pattern.compile(FHIRResources.FHIR_URI_REGEX);
-		Matcher matcher = pattern.matcher(uri);
 		log.info("Incoming request URI {} ", request.getRequestURI());
 		if (request.getRequestURI().contains(FHIRResources.SWAGGER)) {
 			return super.incomingRequestPreProcessed(request, response);
 		}
 		try {
 			if (StringUtils.isNoneBlank(token) && StringUtils.isNoneBlank(client)
-				&& token.startsWith(FHIRResources.BEARER) && (matcher.matches()
-				|| isFhirResourceRequest(uri))) {
+				&& token.startsWith(FHIRResources.BEARER) && isFhirRequest(uri)) {
 				makeRestCallWithAuthorization(token, 	client);
 				return super.incomingRequestPreProcessed(request, response);
 			} else {
@@ -80,6 +79,52 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 			errorResponseWriter(response, exception.getMessage(), FHIRResources.OTHER_EXCEPTION_CODE);
 		}
 		return false;
+	}
+
+	/**
+	 * Checks whether the URI addresses this FHIR endpoint, in either the unpartitioned shape
+	 * ({@code /fhir/}, {@code /fhir/Patient}) or its partition-mode equivalent. Under partition
+	 * mode HAPI's URL-base tenant strategy puts a tenant segment ahead of everything else, so the
+	 * same two calls arrive as {@code /fhir/DEFAULT} (transaction bundle) and
+	 * {@code /fhir/52/Patient} (read), and the resource name is no longer the first segment.
+	 *
+	 * @param uri The URI to be checked.
+	 * @return True if the URI addresses the FHIR endpoint; false otherwise.
+	 */
+	private boolean isFhirRequest(String uri) {
+		if (isBaseEndpoint(uri) || isFhirResourceRequest(uri)) {
+			return true;
+		}
+		String withoutTenant = stripTenantSegment(uri);
+		return !withoutTenant.equals(uri)
+			&& (isBaseEndpoint(withoutTenant) || isFhirResourceRequest(withoutTenant));
+	}
+
+	private boolean isBaseEndpoint(String uri) {
+		Matcher matcher = BASE_ENDPOINT_PATTERN.matcher(uri);
+		return matcher.matches();
+	}
+
+	/**
+	 * Drops the segment directly after {@code /fhir/} so a partitioned URI can be checked against
+	 * the same rules as an unpartitioned one: {@code /fhir/52/Patient} becomes
+	 * {@code /fhir/Patient}, and a bare {@code /fhir/DEFAULT} becomes {@code /fhir/}. Returns the
+	 * URI unchanged when there is no such segment, which is how callers detect a no-op.
+	 */
+	private String stripTenantSegment(String uri) {
+		String base = FHIRResources.BACK_SLASH + FHIRResources.FHIR + FHIRResources.BACK_SLASH;
+		int baseIndex = uri.indexOf(base);
+		if (baseIndex < 0) {
+			return uri;
+		}
+		int tenantStart = baseIndex + base.length();
+		if (tenantStart >= uri.length()) {
+			return uri;
+		}
+		int tenantEnd = uri.indexOf(FHIRResources.BACK_SLASH, tenantStart);
+		return tenantEnd < 0
+			? uri.substring(0, tenantStart)
+			: uri.substring(0, tenantStart) + uri.substring(tenantEnd + 1);
 	}
 
 	/**

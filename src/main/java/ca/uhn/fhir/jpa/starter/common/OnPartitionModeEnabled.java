@@ -11,6 +11,7 @@ public class OnPartitionModeEnabled implements Condition {
 	public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
 		var appProperties = EnvironmentHelper.getConfiguration(context, "hapi.fhir", AppProperties.class);
 		if (appProperties == null) return false;
-		return appProperties.getPartitioning() != null;
+		var partitioning = appProperties.getPartitioning();
+		return partitioning != null && Boolean.TRUE.equals(partitioning.getEnabled());
 	}
 }

@@ -992,6 +992,10 @@ public class AppProperties {
 
 	public static class Partitioning {
 
+		// Master switch for the whole partitioning block. Defaults to true so that merely
+		// declaring the block activates partitioning (prod), while an environment (e.g. the
+		// H2 unit-test profile) can set hapi.fhir.partitioning.enabled=false to run classic.
+		private Boolean enabled = true;
 		private Boolean partitioning_include_in_search_hashes = false;
 		private Boolean allow_references_across_partitions = false;
 		private Boolean conditional_create_duplicate_identifiers_enabled = false;
@@ -999,6 +1003,12 @@ public class AppProperties {
 		private Boolean patient_id_partitioning_mode = false;
 		private Integer default_partition_id = 0;
 		private boolean request_tenant_partitioning_mode = true;
+		/**
+		 * When true (default under partitioning), {@code SEQ_RESOURCE_ID} is allocated from
+		 * per-district Postgres sequences ({@code seq_resource_id_pN}) via
+		 * {@code DistrictResIdSequenceMassager}. H2 unit tests disable this.
+		 */
+		private Boolean per_district_res_id_blocks_enabled = true;
 
 		public boolean isRequest_tenant_partitioning_mode() {
 			return request_tenant_partitioning_mode;
@@ -1010,6 +1020,14 @@ public class AppProperties {
 
 		public void setDefault_partition_id(Integer theDefault_partition_id) {
 			default_partition_id = theDefault_partition_id;
+		}
+
+		public Boolean getEnabled() {
+			return enabled;
+		}
+
+		public void setEnabled(Boolean theEnabled) {
+			enabled = theEnabled;
 		}
 
 		public Boolean getDatabase_partition_mode_enabled() {
@@ -1059,6 +1077,14 @@ public class AppProperties {
 
 		public void setRequest_tenant_partitioning_mode(boolean theRequest_tenant_partitioning_mode) {
 			request_tenant_partitioning_mode = theRequest_tenant_partitioning_mode;
+		}
+
+		public Boolean getPer_district_res_id_blocks_enabled() {
+			return per_district_res_id_blocks_enabled;
+		}
+
+		public void setPer_district_res_id_blocks_enabled(Boolean per_district_res_id_blocks_enabled) {
+			this.per_district_res_id_blocks_enabled = per_district_res_id_blocks_enabled;
 		}
 	}
 

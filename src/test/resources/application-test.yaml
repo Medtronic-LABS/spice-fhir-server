@@ -1,6 +1,40 @@
+# SPICE custom auth: disabled for tests; AuthenticationInterceptor still needs
+# a resolvable token-validation URL to instantiate.
+app:
+  validate-token-api: "http://localhost/validate-token"
+  auth-enabled: false
+
+spring:
+  # Tests run against embedded H2 with Hibernate auto-DDL; override the
+  # production PostgreSQL datasource/Flyway settings from application.yaml.
+  datasource:
+    url: "jdbc:h2:mem:dbr4;DB_CLOSE_DELAY=-1"
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: false
+  jpa:
+    properties:
+      hibernate:
+        dialect: ca.uhn.fhir.jpa.model.dialect.HapiFhirH2Dialect
+        # Prod uses validate (Flyway-owned schema). H2 tests have Flyway off and
+        # need Hibernate to create the classic schema.
+        hbm2ddl:
+          auto: update
+
 hapi:
   fhir:
     fhir_version: R4
     advanced_lucene_indexing: false
     search_index_full_text_enabled: false
     mdm_enabled: false
+    # UHIS-1883: the spike added the partitioning block to application.yaml, which
+    # activates DB Partition Mode (composite PKs) everywhere. Keep these generic HAPI
+    # starter tests in classic (non-partition) mode on H2 — partition mode and the
+    # Postgres-only conversion migration are validated by a Postgres Testcontainers IT,
+    # not by H2 Surefire.
+    partitioning:
+      enabled: false
+      # H2 does not run the Postgres Flyway that creates seq_resource_id_pN / uhis_res_id_block.
+      per_district_res_id_blocks_enabled: false

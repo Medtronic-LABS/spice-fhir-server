@@ -10,6 +10,8 @@ import ca.uhn.fhir.jpa.model.config.SubscriptionSettings;
 import ca.uhn.fhir.jpa.model.entity.StorageSettings;
 import ca.uhn.fhir.jpa.starter.AppProperties;
 import ca.uhn.fhir.jpa.starter.elastic.ElasticsearchBootSvcImpl;
+import ca.uhn.fhir.jpa.starter.resid.DistrictResIdSequenceMassager;
+import ca.uhn.fhir.jpa.starter.resid.ResIdBlockConfiguration;
 import ca.uhn.fhir.jpa.starter.util.JpaHibernatePropertiesProvider;
 import ca.uhn.fhir.jpa.subscription.match.deliver.email.EmailSenderImpl;
 import ca.uhn.fhir.jpa.subscription.match.deliver.email.IEmailSender;
@@ -263,6 +265,12 @@ public class FhirServerConfigCommon {
 			ourLog.info("Server configured to use '{}' Server ID Strategy", appProperties.getServer_id_strategy());
 		}
 
+		// Per-district res_id blocks: take over SEQ_RESOURCE_ID via ISequenceValueMassager.
+		if (ResIdBlockConfiguration.isPerDistrictResIdBlocksEnabled(appProperties)) {
+			jpaStorageSettings.setSequenceValueMassagerClass(DistrictResIdSequenceMassager.class);
+			ourLog.info("Server configured to use DistrictResIdSequenceMassager for SEQ_RESOURCE_ID");
+		}
+
 		// to Disable the Resource History
 		jpaStorageSettings.setResourceDbHistoryEnabled(appProperties.getResource_dbhistory_enabled());
 
@@ -316,7 +324,8 @@ public class FhirServerConfigCommon {
 		PartitionSettings retVal = new PartitionSettings();
 
 		// Partitioning
-		if (appProperties.getPartitioning() != null) {
+		if (appProperties.getPartitioning() != null
+				&& Boolean.TRUE.equals(appProperties.getPartitioning().getEnabled())) {
 			retVal.setPartitioningEnabled(true);
 			boolean databasePartitionModeEnabled =
 					defaultIfNull(appProperties.getPartitioning().getDatabase_partition_mode_enabled(), Boolean.FALSE);

@@ -6,7 +6,7 @@
     <properties>
         <java.version>17</java.version>
         <hapi.fhir.jpa.server.starter.revision>1</hapi.fhir.jpa.server.starter.revision>
-        <clinical-reasoning.version>4.4.0</clinical-reasoning.version>
+        <clinical-reasoning.version>4.9.0</clinical-reasoning.version>
 
         <!-- Plugins Versions -->
         <maven.failsafe.version>3.5.4</maven.failsafe.version>
@@ -20,6 +20,7 @@
         <micrometer.version>1.16.2</micrometer.version>
         <commons.logging.version>1.3.5</commons.logging.version>
         <spring_boot_version>3.5.9</spring_boot_version>
+        <spring_security_version>6.5.7</spring_security_version>
         <postgresql.version>42.7.9</postgresql.version>
         <logback_version>1.5.25</logback_version>
     </properties>
@@ -35,7 +36,7 @@
     <parent>
         <groupId>ca.uhn.hapi.fhir</groupId>
         <artifactId>hapi-fhir</artifactId>
-        <version>8.8.0</version>
+        <version>8.10.0</version>
     </parent>
 
     <artifactId>hapi-fhir-jpaserver-starter</artifactId>
@@ -84,6 +85,14 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>${postgresql.version}</version>
+        </dependency>
+        <!-- UHIS-1878: HAPI 8.10 / clinical-reasoning 4.9.0 no longer pulls spring-security-core
+             transitively; CrCommonConfig.cqlExecutor() uses DelegatingSecurityContextExecutorService.
+             Pinned to the version managed by Spring Boot 3.5.9. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-core</artifactId>
+            <version>${spring_security_version}</version>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>

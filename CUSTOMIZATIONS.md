@@ -23,8 +23,13 @@ These files are entirely SPICE-specific and must be preserved across upgrades:
 |---|---|
 | `src/main/java/ca/uhn/fhir/jpa/starter/util/AuthenticationInterceptor.java` | Validates Bearer tokens against an external auth service. Registered via `hapi.fhir.custom-interceptor-classes`. |
 | `src/main/java/ca/uhn/fhir/jpa/starter/util/FHIRResources.java` | FHIR resource type constants, error codes, and URI regex patterns used by the interceptor. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/resid/*` | Per-district `res_id` block allocation (`DistrictResIdSequenceMassager`, mapping lookup). |
+| `src/main/java/ca/uhn/fhir/jpa/starter/common/SharedTypeDefaultPartitionInterceptor.java` | Pins shared/reference types to partition 0 under request-tenant partitioning. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/common/PartitionModeConfigurer.java` | Registers partition interceptors when partitioning is enabled. |
 | `src/main/resources/db/migration/V2024_*.sql` | Custom Flyway migrations for search parameter extensions and sequence inserts. |
 | `src/main/resources/db/migration/V2025_*.sql` | Custom Flyway migrations for geolocation StructureDefinitions and immunization search parameters. |
+| `src/main/resources/db/migration/V2026_*.sql` | Partition-mode conversion and per-district `res_id` block sequences. |
+| `partitioning/` | Administrative native LIST partitioning + district onboarding scripts (not auto-Flyway). |
 | `Dockerfile` | Multi-stage distroless build with OpenTelemetry Java agent. |
 | `configs/` | Kubernetes deployment manifests. |
 | `charts/` | Helm charts for SPICE deployment. |

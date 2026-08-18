@@ -31,8 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 		"hapi.fhir.fhir_version=r4",
 		"hapi.fhir.subscription.websocket_enabled=true",
 		"hapi.fhir.cr_enabled=false",
+		"hapi.fhir.partitioning.enabled=true",
 		"hapi.fhir.partitioning.partitioning_include_in_search_hashes=false",
 		"hapi.fhir.partitioning.request_tenant_partitioning_mode=true",
+		"hapi.fhir.partitioning.database_partition_mode_enabled=false",
 	})
 class MultitenantServerR4IT {
 
