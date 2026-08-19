@@ -120,13 +120,18 @@ Config reference (`application.yaml`):
   `uhis_res_id_block`. Run *before* that district starts writing. Runs on empty
   partitions, so — unlike `01_`/`02_` — it carries no data-volume cost regardless of how
   large the other districts have grown.
+- **`bulk_onboard_scaleup_districts.sql`** (UHIS-2067) — the same three steps as
+  `onboard_district.sql` (partition registration, res_id block assignment, native
+  children), looped over the 12 known scale-up districts in one pass, since the full
+  target list is known upfront. `onboard_district.sql` remains the template for any
+  district beyond this batch of 13.
 
 ## Which of these are code vs. which are SOPs
 
 | | Kind | Why |
 | --- | --- | --- |
 | `V2026_08_02_000__Partition_Mode_Composite_Keys.sql` | **Code** (Flyway) | Ships with the app, auto-runs on boot, reviewed/tested via normal CI. Not yet deployed to any environment, so still safe to hand-edit directly (once it's applied somewhere, Flyway checksums it and a correction becomes a new migration instead). Its FK re-adds (section F) are `NOT VALID` and intentionally left un-validated — a local-speed tradeoff, harmless because a real cutover always continues into `01_`/`02_` below, whose DROP/ADD list fully supersedes section F's FKs anyway (same 26 constraints). A local-only boot (Flyway only, `01_`/`02_` never run) is the one path that keeps them permanently un-validated — fine for local, revisit before this migration is treated as prod-ready. |
-| `00_/01_/02_*.sql` and `onboard_district.sql` | **SOP** | Deliberately outside `db/migration` so Flyway never touches them. Checked into the repo for review/history, but *executed* by an operator by hand, per the runbook below — never as part of a deploy. Safe to keep editing/hardening as the runbook improves. |
+| `00_/01_/02_*.sql`, `onboard_district.sql`, `bulk_onboard_scaleup_districts.sql` | **SOP** | Deliberately outside `db/migration` so Flyway never touches them. Checked into the repo for review/history, but *executed* by an operator by hand, per the runbook below — never as part of a deploy. Safe to keep editing/hardening as the runbook improves. |
 
 ## Order of operations (cutover)
 
@@ -144,9 +149,17 @@ Config reference (`application.yaml`):
    psql "$FHIR_DATASOURCE_URL" -v ON_ERROR_STOP=1 --single-transaction \
         -f partitioning/01_native_partitioning_initial.sql
    ```
-5. Verify: scoped read prunes to the district child; `res_id` still globally unique;
-   row counts unchanged. Close the window, resume traffic.
-6. Once traffic has resumed: run `02_validate_native_partitioning_fks.sql` to close out
+5. Still in the window: run `bulk_onboard_scaleup_districts.sql` (UHIS-2067) to
+   pre-create all 12 known scale-up districts' native children + res_id blocks in one
+   pass, instead of 12 later one-off `onboard_district.sql` runs:
+   ```
+   psql "$FHIR_DATASOURCE_URL" -v ON_ERROR_STOP=1 --single-transaction \
+        -f partitioning/bulk_onboard_scaleup_districts.sql
+   ```
+6. Verify: scoped read prunes to the district child; `res_id` still globally unique;
+   row counts unchanged; `hfj_partition` and `uhis_res_id_block` each have all 13
+   districts. Close the window, resume traffic.
+7. Once traffic has resumed: run `02_validate_native_partitioning_fks.sql` to close out
    the `NOT VALID` FKs left by step 4.
    ```
    psql "$FHIR_DATASOURCE_URL" -v ON_ERROR_STOP=1 \
@@ -173,5 +186,8 @@ provisioned.
   migration is based on.
 - **UHIS-1882** — epic; district-code scheme, storage-policy decisions, sequencing/risks.
 - **UHIS-1883** — this sub-task; fhir-server code changes above.
+- **UHIS-2021** — per-district `res_id` blocks (future-sharding prep) above.
+- **UHIS-2067** — bulk-onboard the 12 scale-up districts in one pass
+  (`bulk_onboard_scaleup_districts.sql`).
 - `hapi-postgres-partitioning-scaling.md` (team review doc) — strategic analysis this
   work operationalizes.
