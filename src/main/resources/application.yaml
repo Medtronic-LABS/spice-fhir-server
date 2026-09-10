@@ -4,6 +4,10 @@
 app:
   validate-token-api: "${APP_VALIDATE_TOKEN_API}"
   auth-enabled: "${FHIR_SERVER_AUTH_ENABLED:true}"
+  # ES256 public key (base64-encoded X.509 DER) used to verify an inbound X-Internal-Assertion -
+  # see InternalAssertionVerifier. Minted only by auth-service; forwarded here by fhir-mapper's
+  # FeignConfig (internalAssertionHeaderInterceptor) on its outbound calls into fhir-server.
+  internal-assertion-public-key: "${INTERNAL_ASSERTION_PUBLIC_KEY:}"
 
 # -------------------------------------------------------------------------------------
 # Server & Spring Boot

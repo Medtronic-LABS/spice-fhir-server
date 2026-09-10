@@ -162,6 +162,7 @@ public class FHIRResources {
 	public static final String UNAUTHORIZED_MESSAGE = "{ \"message\": %s,\"Status\": %d}";
 	public static final String BEARER = "Bearer ";
 	public static final String SWAGGER = "swagger-ui";
+	public static final String HEADER_INTERNAL_ASSERTION = "X-Internal-Assertion";
 	public static final String APPLICATION_JSON = "text/x-json;charset=UTF-8";
 	public static final String META_DATA = "metadata";
 

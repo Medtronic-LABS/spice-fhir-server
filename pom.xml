@@ -259,6 +259,13 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- ES256 verification of the inbound X-Internal-Assertion header - see InternalAssertionVerifier. -->
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>9.37.1</version>
+        </dependency>
+
         <!-- You may not need this if you are deploying to an application server which provides database connection pools itself. -->
         <dependency>
             <groupId>org.apache.commons</groupId>

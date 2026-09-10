@@ -37,6 +37,12 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	@Value("${app.auth-enabled:true}")
 	private boolean authEnabled;
 
+	private final InternalAssertionVerifier internalAssertionVerifier;
+
+	public AuthenticationInterceptor(InternalAssertionVerifier internalAssertionVerifier) {
+		this.internalAssertionVerifier = internalAssertionVerifier;
+	}
+
 	@jakarta.annotation.PostConstruct
 	public void logAuthConfig() {
 		log.info("AuthenticationInterceptor initialized: auth-enabled={}", authEnabled);
@@ -60,6 +66,15 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		String client = request.getHeader(FHIRResources.CLIENT);
 		log.info("Incoming request URI {} ", request.getRequestURI());
 		if (request.getRequestURI().contains(FHIRResources.SWAGGER)) {
+			return super.incomingRequestPreProcessed(request, response);
+		}
+		// No isFhirRequest(uri) gate here (unlike the legacy bearer-token branch below): this
+		// interceptor is registered only on the HAPI RestfulServer bound to /fhir/* (see
+		// StarterJpaConfig#registerCustomInterceptors and Application#hapiServletRegistration), so
+		// incomingRequestPreProcessed never sees a non-FHIR URI in the first place - a valid assertion
+		// authenticating "any URI reaching this interceptor" is already FHIR-scoped in practice.
+		String internalAssertion = request.getHeader(FHIRResources.HEADER_INTERNAL_ASSERTION);
+		if (StringUtils.isNoneBlank(internalAssertion) && internalAssertionVerifier.verify(internalAssertion)) {
 			return super.incomingRequestPreProcessed(request, response);
 		}
 		try {
