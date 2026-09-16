@@ -24,7 +24,7 @@ import jakarta.annotation.PostConstruct;
  * <p>
  * Standalone verify-only counterpart to common-service's {@code InternalAssertionService} - fhir-
  * server has no common-service dependency, so it carries its own small ES256 verifier for the
- * {@code X-Internal-Assertion} header. Only checks signature and expiry (~60s TTL, ~5s clock-skew
+ * {@code X-Internal-Assertion} header. Only checks signature and expiry (~300s TTL, ~5s clock-skew
  * allowance); fhir-server has no {@code UserContextDTO} concept, so unlike common-service's
  * verifier there is nothing to reconstruct here - a valid assertion just means
  * {@code AuthenticationInterceptor} can skip its round-trip to auth-service.
