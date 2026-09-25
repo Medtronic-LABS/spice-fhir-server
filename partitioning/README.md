@@ -125,6 +125,12 @@ Config reference (`application.yaml`):
   children), looped over the 12 known scale-up districts in one pass, since the full
   target list is known upfront. `onboard_district.sql` remains the template for any
   district beyond this batch of 13.
+- **`bulk_onboard_remaining_districts.sql`** (UHIS-2597) — same pattern, looped over
+  the remaining 51 of Bangladesh's 64 districts (source:
+  `_location__202609241727.xlsx`, full code/name list), now that it's available.
+  Excludes the 13 districts `bulk_onboard_scaleup_districts.sql` already covers.
+  `next_block` is still derived from `MAX(block_index)` at runtime, so it continues
+  on from wherever that batch left off.
 
 ## Which of these are code vs. which are SOPs
 
@@ -159,6 +165,14 @@ Config reference (`application.yaml`):
 6. Verify: scoped read prunes to the district child; `res_id` still globally unique;
    row counts unchanged; `hfj_partition` and `uhis_res_id_block` each have all 13
    districts. Close the window, resume traffic.
+6a. Once the remaining 51 districts' onboarding data is ready (or in a later
+    maintenance window), run `bulk_onboard_remaining_districts.sql` the same way to
+    close out all 64:
+    ```
+    psql "$FHIR_DATASOURCE_URL" -v ON_ERROR_STOP=1 --single-transaction \
+         -f partitioning/bulk_onboard_remaining_districts.sql
+    ```
+    Re-verify `hfj_partition` and `uhis_res_id_block` have all 64 districts afterward.
 7. Once traffic has resumed: run `02_validate_native_partitioning_fks.sql` to close out
    the `NOT VALID` FKs left by step 4.
    ```
@@ -189,5 +203,7 @@ provisioned.
 - **UHIS-2021** — per-district `res_id` blocks (future-sharding prep) above.
 - **UHIS-2067** — bulk-onboard the 12 scale-up districts in one pass
   (`bulk_onboard_scaleup_districts.sql`).
+- **UHIS-2597** — bulk-onboard the remaining 51 districts
+  (`bulk_onboard_remaining_districts.sql`).
 - `hapi-postgres-partitioning-scaling.md` (team review doc) — strategic analysis this
   work operationalizes.
