@@ -204,6 +204,10 @@ hapi:
     search-coord-max-pool-size: ${HAPI_SEARCH_COORD_MAX:60}
     search-coord-queue-capacity: ${HAPI_SEARCH_COORD_QUEUE:500}
     retain_cached_searches_mins: ${HAPI_RETAIN_CACHED_SEARCHES_MINS:5}
+    # Keep at 0. HAPI does not drop a cached search when a resource is written, so a
+    # create followed by the same search returns stale results missing the new resource
+    # (UHIS-1537: nurse follow-up/medication submit). A non-zero window must not be the
+    # default; if a caller needs reuse, send Cache-Control: max-age on that request only.
     reuse_cached_search_results_millis: ${HAPI_REUSE_CACHED_SEARCH_MILLIS:0}
     tester:
       home:
