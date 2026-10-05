@@ -80,6 +80,12 @@ spring:
     # This setting suppresses the resulting validation error on any env previously running 7.x.
     # Safe to keep permanently — only ignores history rows with no corresponding script on disk.
     ignore-migration-patterns: "*:missing"
+    # UHIS-2619/2622: lets V2026_09_25_000 know at migration time whether this install will run
+    # multi-district (keep the BRAC/LALMONIRHAT seed) or single-partition (clean it up). Same env
+    # var as hapi.fhir.partitioning.request_tenant_partitioning_mode below, read independently
+    # here since Flyway runs before that bean is wired — kept in lockstep by sharing the var.
+    placeholders:
+      requestTenantPartitioningMode: "${FHIR_PARTITION_REQUEST_TENANT:true}"
 
   datasource:
     url: "${FHIR_DATASOURCE_URL}"
@@ -183,6 +189,16 @@ hapi:
     # UHIS-1878: district partitioning. Presence of this block activates partitioning
     # (see OnPartitionModeEnabled). request_tenant mode = URL-path tenant (/{district}/...);
     # database_partition_mode folds partition_id into PKs so Postgres native partitioning is possible.
+    #
+    # UHIS-2619/2621/2622: installations that don't need multi-district partitioning still run
+    # on this same schema (partition_id is a NOT NULL Postgres partition key once
+    # V2026_08_02_000 has run - leaving `enabled` false against an already-migrated schema makes
+    # every write fail with a not-null violation, it does not produce a classic schema). Instead,
+    # set request_tenant_partitioning_mode=false (keep enabled=true) to register
+    # SinglePartitionInterceptor, which pins every operation to default_partition_id (0) with no
+    # per-district URL routing or district onboarding. Also set per_district_res_id_blocks_enabled
+    # to false in that mode - not required for writes to succeed (see ResIdBlockConfiguration), but
+    # avoids needless coupling to BRAC's district-sharding-prep infrastructure.
     partitioning:
       enabled: ${FHIR_PARTITION_ENABLED:true}
       database_partition_mode_enabled: ${FHIR_PARTITION_DB_MODE:true}

@@ -56,6 +56,29 @@ class ResIdBlockConfigurationTest {
 		assertThat(ResIdBlockDataSourceHolder.getDataSource()).isNull();
 	}
 
+	@Test
+	void singlePartitionMode_withPerDistrictBlocksEnabled_refusesToStart() {
+		AppProperties appProperties = perDistrictBlocksEnabledProperties();
+		appProperties.getPartitioning().setRequest_tenant_partitioning_mode(false);
+		appProperties.getPartitioning().setPatient_id_partitioning_mode(false);
+
+		assertThatThrownBy(() -> new ResIdBlockConfiguration(mock(DataSource.class), appProperties))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("per_district_res_id_blocks_enabled=true is unnecessary in single-partition mode");
+	}
+
+	@Test
+	void singlePartitionMode_withPerDistrictBlocksDisabled_startsCleanly() {
+		AppProperties appProperties = perDistrictBlocksEnabledProperties();
+		appProperties.getPartitioning().setRequest_tenant_partitioning_mode(false);
+		appProperties.getPartitioning().setPatient_id_partitioning_mode(false);
+		appProperties.getPartitioning().setPer_district_res_id_blocks_enabled(false);
+
+		new ResIdBlockConfiguration(mock(DataSource.class), appProperties);
+
+		assertThat(ResIdBlockDataSourceHolder.getDataSource()).isNull();
+	}
+
 	private static AppProperties perDistrictBlocksEnabledProperties() {
 		AppProperties appProperties = new AppProperties();
 		AppProperties.Partitioning partitioning = new AppProperties.Partitioning();

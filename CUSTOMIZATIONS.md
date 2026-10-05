@@ -23,12 +23,12 @@ These files are entirely SPICE-specific and must be preserved across upgrades:
 |---|---|
 | `src/main/java/ca/uhn/fhir/jpa/starter/util/AuthenticationInterceptor.java` | Validates Bearer tokens against an external auth service. Registered via `hapi.fhir.custom-interceptor-classes`. |
 | `src/main/java/ca/uhn/fhir/jpa/starter/util/FHIRResources.java` | FHIR resource type constants, error codes, and URI regex patterns used by the interceptor. |
-| `src/main/java/ca/uhn/fhir/jpa/starter/resid/*` | Per-district `res_id` block allocation (`DistrictResIdSequenceMassager`, mapping lookup). |
+| `src/main/java/ca/uhn/fhir/jpa/starter/resid/*` | Per-district `res_id` block allocation (`DistrictResIdSequenceMassager`, mapping lookup, `ResIdBlockConfiguration`). |
 | `src/main/java/ca/uhn/fhir/jpa/starter/common/SharedTypeDefaultPartitionInterceptor.java` | Pins shared/reference types to partition 0 under request-tenant partitioning. |
-| `src/main/java/ca/uhn/fhir/jpa/starter/common/PartitionModeConfigurer.java` | Registers partition interceptors when partitioning is enabled. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/common/SinglePartitionInterceptor.java` | Pins every operation to the default partition when running single-partition mode (no district routing). |
 | `src/main/resources/db/migration/V2024_*.sql` | Custom Flyway migrations for search parameter extensions and sequence inserts. |
 | `src/main/resources/db/migration/V2025_*.sql` | Custom Flyway migrations for geolocation StructureDefinitions and immunization search parameters. |
-| `src/main/resources/db/migration/V2026_*.sql` | Partition-mode conversion and per-district `res_id` block sequences. |
+| `src/main/resources/db/migration/V2026_*.sql` | Partition-mode conversion, per-district `res_id` block sequences, HAPI 8.10 schema-gap columns, single-partition BRAC-seed cleanup. |
 | `partitioning/` | Administrative native LIST partitioning + district onboarding scripts (not auto-Flyway). |
 | `Dockerfile` | Multi-stage distroless build with OpenTelemetry Java agent. |
 | `configs/` | Kubernetes deployment manifests. |
@@ -41,9 +41,11 @@ These files exist in upstream but have been modified for production use. When me
 
 | File | What We Changed |
 |---|---|
-| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway; registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP. |
+| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway (incl. a `spring.flyway.placeholders.requestTenantPartitioningMode` entry consumed by `V2026_09_25_000`); registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP; added the `hapi.fhir.partitioning.*` block. |
 | `pom.xml` | Added `flyway-core` and `flyway-database-postgresql` dependencies. |
 | `charts/hapi-fhir-jpaserver/` | Chart metadata and values tuned for SPICE Kubernetes deployment. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/common/PartitionModeConfigurer.java` | **Exists upstream too** (was previously miscategorized in this doc as SPICE-only). Upstream's version has two branches (patient-ID mode, request-tenant mode); SPICE adds a `SharedTypeDefaultPartitionInterceptor` registration inside the request-tenant branch, plus a third `else` branch (single-partition mode, `SinglePartitionInterceptor`) upstream doesn't have. Verified (2026-09-25, dry-run merge against `image/v8.12.0-1`, not committed) that upstream's own changes to this file so far are confined to the constructor's parameter list — merges cleanly alongside both SPICE branches with no line overlap. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/common/OnPartitionModeEnabled.java` | Exists upstream; SPICE's version additionally requires `partitioning.enabled=true` (upstream only null-checks `getPartitioning()`). Undocumented until now — found during the 2026-09-25 upgrade-risk review, not itself touched by that review. |
 
 ## Custom application.yaml Properties
 
@@ -58,6 +60,33 @@ These files exist in upstream but have been modified for production use. When me
 | `hapi.fhir.cors.allow_Credentials` | `HAPI_FHIR_CORS_ALLOW_CREDENTIALS` | `false` | CORS credentials |
 | `hapi.fhir.cors.allowed_origin[0]` | `HAPI_FHIR_CORS_ALLOWED_ORIGIN` | `*` | Allowed CORS origin |
 | `hapi.fhir.tester.home.server_address` | `HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS` | `http://localhost:8080/fhir` | Tester UI server URL |
+
+### Partitioning (`hapi.fhir.partitioning.*`)
+
+District-based partitioning (UHIS-1882) and its single-partition toggle (UHIS-2619/2622). See the
+comment block above this section in `application.yaml` for the full design rationale.
+
+| Property | Env Variable | Default | Purpose |
+|---|---|---|---|
+| `hapi.fhir.partitioning.enabled` | `FHIR_PARTITION_ENABLED` | `true` | Master switch. Must stay `true` on any install that has run `V2026_08_02_000` — the schema's `partition_id` is a `NOT NULL` Postgres partition key, so `false` breaks every write (verified, UHIS-2621), it does not produce a classic schema. |
+| `hapi.fhir.partitioning.request_tenant_partitioning_mode` | `FHIR_PARTITION_REQUEST_TENANT` | `true` | `true` = multi-district, URL-path tenant routing (BRAC). `false` = single fixed partition, no district routing (`SinglePartitionInterceptor`, UHIS-2622). Also read directly by Flyway as the `requestTenantPartitioningMode` placeholder (below) — keep the two in sync; they intentionally share this one env var rather than being configured separately. |
+| `hapi.fhir.partitioning.patient_id_partitioning_mode` | `FHIR_PARTITION_PATIENT_ID` | `false` | Alternate patient-compartment partitioning strategy; not used by any current UHIS deployment. |
+| `hapi.fhir.partitioning.database_partition_mode_enabled` | `FHIR_PARTITION_DB_MODE` | `true` | HAPI's own flag for whether it treats the DB as physically partitioned. Informational only in practice — the schema has been physically partitioned since `V2026_08_02_000` regardless of this setting. |
+| `hapi.fhir.partitioning.allow_references_across_partitions` | `FHIR_PARTITION_ALLOW_XREF` | `true` | |
+| `hapi.fhir.partitioning.default_partition_id` | `FHIR_PARTITION_DEFAULT_ID` | `0` | The partition shared/reference types are pinned to under multi-district mode, and that `SinglePartitionInterceptor` pins *everything* to under single-partition mode. |
+| `hapi.fhir.partitioning.partitioning_include_in_search_hashes` | `FHIR_PARTITION_INCLUDE_HASHES` | `false` | |
+| `hapi.fhir.partitioning.conditional_create_duplicate_identifiers_enabled` | `FHIR_PARTITION_COND_CREATE_DUP` | `false` | |
+| `hapi.fhir.partitioning.per_district_res_id_blocks_enabled` | `FHIR_PARTITION_PER_DISTRICT_RES_ID` | `true` | Per-district `res_id` sharding-prep (UHIS-2021). Must be `false` in single-partition mode — not because it fails otherwise (it doesn't; `V2026_08_14_000` pre-seeds a partition-0 block), but to avoid needless coupling to BRAC's sharding infrastructure. `ResIdBlockConfiguration` fails fast at boot if this is left `true` in single-partition mode. |
+| `spring.flyway.placeholders.requestTenantPartitioningMode` | *(shares `FHIR_PARTITION_REQUEST_TENANT` above)* | `true` | Not a HAPI property — a Flyway placeholder `V2026_09_25_000` uses to decide whether to clean up the BRAC-specific district-52 seed data. Read independently of the `hapi.fhir.partitioning.*` block above because Flyway runs before those beans are wired; the two are kept in lockstep only by both defaulting to the same env var. |
+
+**Non-partitioned installation recipe:** `FHIR_PARTITION_ENABLED=true` (unchanged) +
+`FHIR_PARTITION_REQUEST_TENANT=false` + `FHIR_PARTITION_PER_DISTRICT_RES_ID=false`.
+
+**Related properties in other services** (not in this repo, listed here since they're part of the
+same feature): `fhir-mapper` and `cql-service` each have their own `app.fhir-partition-mode-enabled`
+/ `FHIR_PARTITION_MODE_ENABLED` (default `false`, independent per service, not wired to this repo's
+flags). `report-etl` has `fhir.partition_id` / `REPORT_ETL_FHIR_PARTITION_ID` (unset by default; a
+non-partitioned install sets it to `0` to match `default_partition_id` above).
 
 ## Known Migration Notes
 
@@ -91,5 +120,27 @@ When upgrading to a new upstream version (`git merge image/vX.Y.Z-1`):
    ```
 4. Check if Helm chart templates changed in ways that affect our deployment (`charts/`).
 5. Verify `HapiFhirPostgresDialect` class name hasn't changed (was renamed in v8).
-6. Run `mvn clean package -DskipTests` to confirm compilation.
-7. Run integration tests and smoke-test auth: unauthenticated request should return 401.
+6. Resolve conflicts in `PartitionModeConfigurer.java` — this file exists upstream (see table
+   above); expect a conflict in the constructor's parameter list whenever upstream changes it,
+   separate from SPICE's own branches in the method body.
+7. Run `mvn clean package -DskipTests` to confirm compilation.
+8. Run integration tests and smoke-test auth: unauthenticated request should return 401.
+9. Smoke-test partitioning explicitly: boot once with the default (multi-district) config and
+   once with `FHIR_PARTITION_REQUEST_TENANT=false` (single-partition mode) — a HAPI upgrade could
+   change partitioning internals (pointcuts, `RequestPartitionId`, `PartitionSettings`) in ways a
+   generic smoke test won't catch. `PartitionModeConfigurerTest`, `SinglePartitionInterceptorTest`,
+   `ResIdBlockConfigurationTest`, and the `resid/*IT` Testcontainers suites cover this in CI but
+   are worth running explicitly after a merge.
+
+### Verified against image/v8.12.0-1 (2026-09-25)
+
+Did a local dry-run merge (`git merge --no-commit image/v8.12.0-1`, not committed/pushed) to check
+whether the single-partition-mode work above (UHIS-2619/2622) adds upgrade risk. Conflicts landed
+in exactly the files already called out above — `Dockerfile`, the four `charts/hapi-fhir-jpaserver/`
+files, `pom.xml`, `PartitionModeConfigurer.java`, `application.yaml` — nothing new. In
+`PartitionModeConfigurer.java` specifically, SPICE's added `else` branch (`SinglePartitionInterceptor`)
+and the existing `SharedTypeDefaultPartitionInterceptor` line both merged in cleanly with no conflict
+markers; the only conflict was upstream's constructor-signature change (unrelated to partitioning
+mode). In `application.yaml`, the new `spring.flyway.placeholders` block and the expanded
+`hapi.fhir.partitioning.*` comments also merged in cleanly, outside all four pre-existing conflict
+regions. No new migration file conflicts (the whole `db/migration/` directory is SPICE-only).

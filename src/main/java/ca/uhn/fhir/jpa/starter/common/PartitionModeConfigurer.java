@@ -42,6 +42,15 @@ public class PartitionModeConfigurer {
 			tenantPartitionInterceptor.setPartitionSettings(myPartitionSettings);
 			myRestfulServer.registerInterceptor(tenantPartitionInterceptor);
 			myRestfulServer.setTenantIdentificationStrategy(new UrlBaseTenantIdentificationStrategy());
+		} else {
+			ourLog.info("Partitioning mode enabled in: Single fixed partition (no district routing)");
+			// Also set per_district_res_id_blocks_enabled=false for this mode: it isn't
+			// required for writes to succeed (V2026_08_14_000 pre-seeds a partition-0 res_id
+			// block, so DistrictResIdSequenceMassager works fine even if left on), but that
+			// block is shared with the seeded partition-52/LALMONIRHAT block - unnecessary
+			// coupling to BRAC's sharding-prep infrastructure for an install with no districts.
+			// See ResIdBlockConfiguration's fail-fast guard (UHIS-2621/UHIS-2622).
+			myRestfulServer.registerInterceptor(new SinglePartitionInterceptor(myPartitionSettings));
 		}
 
 		myRestfulServer.registerProviders(myPartitionManagementProvider);
