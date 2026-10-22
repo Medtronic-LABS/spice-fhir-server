@@ -204,6 +204,9 @@ hapi:
       database_partition_mode_enabled: ${FHIR_PARTITION_DB_MODE:true}
       request_tenant_partitioning_mode: ${FHIR_PARTITION_REQUEST_TENANT:true}
       patient_id_partitioning_mode: ${FHIR_PARTITION_PATIENT_ID:false}
+      # Must stay true: district resources reference Practitioner/Organization on partition 0.
+      # With false, searches by those references (dashboards, assessment history) silently return
+      # nothing. Search scoping is handled by DistrictScopedTenantPartitionInterceptor (UHIS-3050).
       allow_references_across_partitions: ${FHIR_PARTITION_ALLOW_XREF:true}
       default_partition_id: ${FHIR_PARTITION_DEFAULT_ID:0}
       partitioning_include_in_search_hashes: ${FHIR_PARTITION_INCLUDE_HASHES:false}

@@ -44,7 +44,7 @@ class PartitionModeConfigurerTest {
 		configure();
 
 		verify(myRestfulServer).registerInterceptor(any(SharedTypeDefaultPartitionInterceptor.class));
-		verify(myRestfulServer).registerInterceptor(any(RequestTenantPartitionInterceptor.class));
+		verify(myRestfulServer).registerInterceptor(any(DistrictScopedTenantPartitionInterceptor.class));
 		verify(myRestfulServer, never()).registerInterceptor(any(SinglePartitionInterceptor.class));
 	}
 

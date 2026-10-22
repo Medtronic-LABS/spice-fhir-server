@@ -38,7 +38,9 @@ public class PartitionModeConfigurer {
 			ourLog.info("Partitioning mode enabled in: Request tenant partitioning mode");
 			// Shared/reference types → partition 0; everything else → URL-path tenant.
 			myRestfulServer.registerInterceptor(new SharedTypeDefaultPartitionInterceptor(myPartitionSettings));
-			RequestTenantPartitionInterceptor tenantPartitionInterceptor = new RequestTenantPartitionInterceptor();
+			// District-scoped variant: keeps reference searches on the URL district (UHIS-3050).
+			RequestTenantPartitionInterceptor tenantPartitionInterceptor =
+					new DistrictScopedTenantPartitionInterceptor();
 			tenantPartitionInterceptor.setPartitionSettings(myPartitionSettings);
 			myRestfulServer.registerInterceptor(tenantPartitionInterceptor);
 			myRestfulServer.setTenantIdentificationStrategy(new UrlBaseTenantIdentificationStrategy());
