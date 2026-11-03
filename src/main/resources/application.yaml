@@ -186,6 +186,18 @@ hapi:
     narrative_enabled: false
     mdm_enabled: false
     mdm_rules_json_location: "mdm-rules.json"
+    # UHIS-3119/3223: registers HAPI's UserRequestRetryVersionConflictsInterceptor (see
+    # StarterJpaConfig), which lets a caller opt a write into a server-side retry on
+    # ResourceVersionConflictException by sending "X-Retry-On-Version-Conflict: retry;
+    # max-retries=N". Without it, two concurrent updates to the same resource both compute
+    # res_ver = N+1, the hfj_res_ver unique index rejects one, and the loser gets a 409
+    # (HAPI-0550) - which is what broke ~160 assessments during the Narayanganj migration,
+    # where fhir-mapper upserts one shared per-member Observation (e.g. diagnosedGlucose)
+    # once per replayed assessment. HAPI's own default for this property is false; enabled
+    # here by default because the conflict is a normal consequence of concurrent offline-sync
+    # consumers, not an exceptional condition. Set the env var to false to disable without a
+    # rebuild if retry latency ever becomes a problem under DB pressure.
+    userRequestRetryVersionConflictsInterceptorEnabled: "${FHIR_RETRY_VERSION_CONFLICTS_ENABLED:true}"
     # UHIS-1878: district partitioning. Presence of this block activates partitioning
     # (see OnPartitionModeEnabled). request_tenant mode = URL-path tenant (/{district}/...);
     # database_partition_mode folds partition_id into PKs so Postgres native partitioning is possible.

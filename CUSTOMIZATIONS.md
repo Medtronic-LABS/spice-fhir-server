@@ -41,7 +41,7 @@ These files exist in upstream but have been modified for production use. When me
 
 | File | What We Changed |
 |---|---|
-| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway (incl. a `spring.flyway.placeholders.requestTenantPartitioningMode` entry consumed by `V2026_09_25_000`); registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP; added the `hapi.fhir.partitioning.*` block. |
+| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway (incl. a `spring.flyway.placeholders.requestTenantPartitioningMode` entry consumed by `V2026_09_25_000`); registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP; added the `hapi.fhir.partitioning.*` block; overrode `hapi.fhir.userRequestRetryVersionConflictsInterceptorEnabled` to default `true` (upstream default is `false`, UHIS-3223). |
 | `pom.xml` | Added `flyway-core` and `flyway-database-postgresql` dependencies. |
 | `charts/hapi-fhir-jpaserver/` | Chart metadata and values tuned for SPICE Kubernetes deployment. |
 | `src/main/java/ca/uhn/fhir/jpa/starter/common/PartitionModeConfigurer.java` | **Exists upstream too** (was previously miscategorized in this doc as SPICE-only). Upstream's version has two branches (patient-ID mode, request-tenant mode); SPICE adds a `SharedTypeDefaultPartitionInterceptor` registration inside the request-tenant branch, plus a third `else` branch (single-partition mode, `SinglePartitionInterceptor`) upstream doesn't have. Verified (2026-09-25, dry-run merge against `image/v8.12.0-1`, not committed) that upstream's own changes to this file so far are confined to the constructor's parameter list — merges cleanly alongside both SPICE branches with no line overlap. |
@@ -60,6 +60,7 @@ These files exist in upstream but have been modified for production use. When me
 | `hapi.fhir.cors.allow_Credentials` | `HAPI_FHIR_CORS_ALLOW_CREDENTIALS` | `false` | CORS credentials |
 | `hapi.fhir.cors.allowed_origin[0]` | `HAPI_FHIR_CORS_ALLOWED_ORIGIN` | `*` | Allowed CORS origin |
 | `hapi.fhir.tester.home.server_address` | `HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS` | `http://localhost:8080/fhir` | Tester UI server URL |
+| `hapi.fhir.userRequestRetryVersionConflictsInterceptorEnabled` | `FHIR_RETRY_VERSION_CONFLICTS_ENABLED` | `true` | **Upstream property, non-upstream default** (upstream ships `false`). Registers `UserRequestRetryVersionConflictsInterceptor`, letting a caller opt a write into a server-side retry on `ResourceVersionConflictException` via `X-Retry-On-Version-Conflict: retry; max-retries=N`. Without it, concurrent updates to one resource both compute `res_ver = N+1` and the loser gets 409/HAPI-0550 — which cost ~160 assessments during the Narayanganj migration (UHIS-3119). fhir-mapper sends the header on every call. Set `false` to disable without a rebuild. |
 
 ### Partitioning (`hapi.fhir.partitioning.*`)
 
