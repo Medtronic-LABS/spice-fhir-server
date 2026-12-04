@@ -11,9 +11,13 @@ git remote add upstream https://github.com/hapifhir/hapi-fhir-jpaserver-starter.
 
 # Upgrade to a newer upstream release:
 git fetch upstream
+git diff upstream/master --stat   # how far we have diverged; compare with the list below
 git merge upstream/master
 # Resolve any conflicts (expected only in the files listed below), then build and test.
 ```
+
+Prefer configuration (`application.yaml`, env vars) over editing upstream-owned files. When an
+upstream file must change, keep the diff minimal (no reformatting) and add it to the list below.
 
 ## Custom Files (not in upstream)
 
@@ -41,7 +45,9 @@ These files exist in upstream but have been modified for production use. When me
 
 | File | What We Changed |
 |---|---|
-| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway (incl. a `spring.flyway.placeholders.requestTenantPartitioningMode` entry consumed by `V2026_09_25_000`); registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP; added the `hapi.fhir.partitioning.*` block; overrode `hapi.fhir.userRequestRetryVersionConflictsInterceptorEnabled` to default `true` (upstream default is `false`, UHIS-3223). |
+| `src/main/resources/application.yaml` | Added `app.*` custom properties; switched datasource from H2 to PostgreSQL; enabled Flyway (incl. a `spring.flyway.placeholders.requestTenantPartitioningMode` entry consumed by `V2026_09_25_000`); registered auth interceptor; set CORS/HikariCP settings via env vars; disabled MCP; added the `hapi.fhir.partitioning.*` block; overrode `hapi.fhir.userRequestRetryVersionConflictsInterceptorEnabled` to default `true` (upstream default is `false`, UHIS-3223); added a `hapi.fhir.logger` block (access-log format without duplicated fields or `${requestParameters}`) and `logging.level.org.opencds.cqf.cql.engine.debug: INFO` (UHIS-3150). |
+| `src/main/resources/logback.xml` | `scan="false"` instead of `scan="true" scanPeriod="30 seconds"` (UHIS-3150). One line; cannot be set from a property. |
+| `src/main/java/ca/uhn/fhir/jpa/starter/cdshooks/CdsHooksServlet.java` | Full CDS request/response JSON logged at `debug` instead of `info` (two calls, UHIS-3150). Patient and practitioner ids no longer reach INFO logs. |
 | `pom.xml` | Added `flyway-core` and `flyway-database-postgresql` dependencies. |
 | `charts/hapi-fhir-jpaserver/` | Chart metadata and values tuned for SPICE Kubernetes deployment. |
 | `src/main/java/ca/uhn/fhir/jpa/starter/common/PartitionModeConfigurer.java` | **Exists upstream too** (was previously miscategorized in this doc as SPICE-only). Upstream's version has two branches (patient-ID mode, request-tenant mode); SPICE adds a `SharedTypeDefaultPartitionInterceptor` registration inside the request-tenant branch, plus a third `else` branch (single-partition mode, `SinglePartitionInterceptor`) upstream doesn't have. Verified (2026-09-25, dry-run merge against `image/v8.12.0-1`, not committed) that upstream's own changes to this file so far are confined to the constructor's parameter list — merges cleanly alongside both SPICE branches with no line overlap. |
@@ -60,6 +66,7 @@ These files exist in upstream but have been modified for production use. When me
 | `hapi.fhir.cors.allow_Credentials` | `HAPI_FHIR_CORS_ALLOW_CREDENTIALS` | `false` | CORS credentials |
 | `hapi.fhir.cors.allowed_origin[0]` | `HAPI_FHIR_CORS_ALLOWED_ORIGIN` | `*` | Allowed CORS origin |
 | `hapi.fhir.tester.home.server_address` | `HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS` | `http://localhost:8080/fhir` | Tester UI server URL |
+| `hapi.fhir.logger.format` | `HAPI_FHIR_LOGGER_FORMAT` | each field once, no `Params` | **Upstream property, non-upstream value** (UHIS-3150). Upstream's Java default repeats fields and logs `${requestParameters}`, which carries search values such as names, phone numbers and identifiers. Do not add `Params[${requestParameters}]` back. |
 | `hapi.fhir.userRequestRetryVersionConflictsInterceptorEnabled` | `FHIR_RETRY_VERSION_CONFLICTS_ENABLED` | `true` | **Upstream property, non-upstream default** (upstream ships `false`). Registers `UserRequestRetryVersionConflictsInterceptor`, letting a caller opt a write into a server-side retry on `ResourceVersionConflictException` via `X-Retry-On-Version-Conflict: retry; max-retries=N`. Without it, concurrent updates to one resource both compute `res_ver = N+1` and the loser gets 409/HAPI-0550 — which cost ~160 assessments during the Narayanganj migration (UHIS-3119). fhir-mapper sends the header on every call. Set `false` to disable without a rebuild. |
 
 ### Partitioning (`hapi.fhir.partitioning.*`)
