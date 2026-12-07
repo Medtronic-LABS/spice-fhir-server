@@ -1,10 +1,7 @@
 package ca.uhn.fhir.jpa.starter.util;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
+import ca.uhn.fhir.interceptor.api.Interceptor;
+import ca.uhn.fhir.rest.server.interceptor.InterceptorAdapter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
@@ -20,8 +17,10 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
-import ca.uhn.fhir.interceptor.api.Interceptor;
-import ca.uhn.fhir.rest.server.interceptor.InterceptorAdapter;
+import java.io.IOException;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 @Interceptor
@@ -94,14 +93,16 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		}
 		String rejectionReason;
 		try {
-			if (StringUtils.isNoneBlank(token) && StringUtils.isNoneBlank(client)
-				&& token.startsWith(FHIRResources.BEARER) && isFhirRequest(uri)) {
-				makeRestCallWithAuthorization(token, 	client);
+			if (StringUtils.isNoneBlank(token)
+					&& StringUtils.isNoneBlank(client)
+					&& token.startsWith(FHIRResources.BEARER)
+					&& isFhirRequest(uri)) {
+				makeRestCallWithAuthorization(token, client);
 				return super.incomingRequestPreProcessed(request, response);
 			} else {
 				rejectionReason = REJECTION_UNAUTHORIZED;
-				errorResponseWriter(response, FHIRResources.UNAUTHORIZED_ERROR_MESSAGE,
-					FHIRResources.UNAUTHORIZED_CODE);
+				errorResponseWriter(
+						response, FHIRResources.UNAUTHORIZED_ERROR_MESSAGE, FHIRResources.UNAUTHORIZED_CODE);
 			}
 		} catch (HttpClientErrorException.Unauthorized exception) {
 			rejectionReason = REJECTION_UNAUTHORIZED;
@@ -122,8 +123,12 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	 * reason is a fixed category rather than an exception message.
 	 */
 	private void logRejectedRequest(HttpServletRequest request, HttpServletResponse response, String reason) {
-		log.warn("FHIR request rejected: method={} path={} status={} reason={}",
-			request.getMethod(), pathWithoutQuery(request), response.getStatus(), reason);
+		log.warn(
+				"FHIR request rejected: method={} path={} status={} reason={}",
+				request.getMethod(),
+				pathWithoutQuery(request),
+				response.getStatus(),
+				reason);
 	}
 
 	private static String pathWithoutQuery(HttpServletRequest request) {
@@ -150,8 +155,7 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 			return true;
 		}
 		String withoutTenant = stripTenantSegment(uri);
-		return !withoutTenant.equals(uri)
-			&& (isBaseEndpoint(withoutTenant) || isFhirResourceRequest(withoutTenant));
+		return !withoutTenant.equals(uri) && (isBaseEndpoint(withoutTenant) || isFhirResourceRequest(withoutTenant));
 	}
 
 	private boolean isBaseEndpoint(String uri) {
@@ -177,8 +181,8 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		}
 		int tenantEnd = uri.indexOf(FHIRResources.BACK_SLASH, tenantStart);
 		return tenantEnd < 0
-			? uri.substring(0, tenantStart)
-			: uri.substring(0, tenantStart) + uri.substring(tenantEnd + 1);
+				? uri.substring(0, tenantStart)
+				: uri.substring(0, tenantStart) + uri.substring(tenantEnd + 1);
 	}
 
 	/**
@@ -189,8 +193,10 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	 */
 	private boolean isFhirResourceRequest(String uri) {
 		List<String> resources = FHIRResources.ALL_RESOURCES;
-		return resources.stream().anyMatch(resource -> uri
-			.contains(FHIRResources.BACK_SLASH + FHIRResources.FHIR + FHIRResources.BACK_SLASH + resource)) || uri.contains("reindex");
+		return resources.stream()
+						.anyMatch(resource -> uri.contains(
+								FHIRResources.BACK_SLASH + FHIRResources.FHIR + FHIRResources.BACK_SLASH + resource))
+				|| uri.contains("reindex");
 	}
 
 	/**
@@ -227,5 +233,4 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		ResponseEntity<String> authResponse = restTemplate.postForEntity(targetUrl, requestEntity, String.class);
 		return authResponse;
 	}
-
 }
