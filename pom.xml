@@ -278,11 +278,28 @@
             </exclusions>
         </dependency>
 
-        <!-- This example uses H2 embedded database. If you are using another database such as Mysql or Oracle, you may omit the following dependencies and replace them with an appropriate database client
-            dependency for your database platform. -->
+        <!-- Test-only: the runtime uses PostgreSQL. H2 is used by the tests; ojdbc11 (Oracle licence), junit and
+            greenmail-junit5 arrive transitively as compile deps (hapi-fhir-sql-migrate, greenmail, test-utilities),
+            so they are re-scoped here to keep them out of the WAR. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc11</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail-junit5</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <!-- webjars -->

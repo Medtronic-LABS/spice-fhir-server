@@ -31,6 +31,12 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 
 	private static final Pattern BASE_ENDPOINT_PATTERN = Pattern.compile(FHIRResources.FHIR_URI_REGEX);
 
+	private static final String REJECTION_UNAUTHORIZED = "unauthorized";
+
+	private static final String REJECTION_UPSTREAM = "upstream_http_error";
+
+	private static final String REJECTION_FAILURE = "authentication_failure";
+
 	@Value("${app.validate-token-api}")
 	private String targetUrl;
 
@@ -38,6 +44,8 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	private boolean authEnabled;
 
 	private final InternalAssertionVerifier internalAssertionVerifier;
+
+	private RestTemplate restTemplate = new RestTemplate();
 
 	public AuthenticationInterceptor(InternalAssertionVerifier internalAssertionVerifier) {
 		this.internalAssertionVerifier = internalAssertionVerifier;
@@ -51,6 +59,14 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 	/**
 	 * Overrides the incomingRequestPreProcessed method to handle authentication
 	 * logic.
+	 * <p>
+	 * Does not write an INFO line for the request URI. When this method rejects
+	 * the request and returns {@code false}, it writes one WARN containing the
+	 * HTTP method, the path from {@link HttpServletRequest#getRequestURI()}
+	 * with any query string removed, the response status, and a fixed reason.
+	 * Tokens, query parameters, request bodies, and exception messages are not
+	 * logged (UHIS-3150).
+	 * </p>
 	 *
 	 * @param request  The incoming HttpServletRequest.
 	 * @param response The HttpServletResponse to be modified if needed.
@@ -64,7 +80,6 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		String uri = request.getRequestURI();
 		String token = request.getHeader(HttpHeaders.AUTHORIZATION);
 		String client = request.getHeader(FHIRResources.CLIENT);
-		log.info("Incoming request URI {} ", request.getRequestURI());
 		if (request.getRequestURI().contains(FHIRResources.SWAGGER)) {
 			return super.incomingRequestPreProcessed(request, response);
 		}
@@ -77,23 +92,47 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		if (StringUtils.isNoneBlank(internalAssertion) && internalAssertionVerifier.verify(internalAssertion)) {
 			return super.incomingRequestPreProcessed(request, response);
 		}
+		String rejectionReason;
 		try {
 			if (StringUtils.isNoneBlank(token) && StringUtils.isNoneBlank(client)
 				&& token.startsWith(FHIRResources.BEARER) && isFhirRequest(uri)) {
 				makeRestCallWithAuthorization(token, 	client);
 				return super.incomingRequestPreProcessed(request, response);
 			} else {
+				rejectionReason = REJECTION_UNAUTHORIZED;
 				errorResponseWriter(response, FHIRResources.UNAUTHORIZED_ERROR_MESSAGE,
 					FHIRResources.UNAUTHORIZED_CODE);
 			}
 		} catch (HttpClientErrorException.Unauthorized exception) {
+			rejectionReason = REJECTION_UNAUTHORIZED;
 			errorResponseWriter(response, FHIRResources.UNAUTHORIZED_ERROR_MESSAGE, FHIRResources.UNAUTHORIZED_CODE);
 		} catch (HttpStatusCodeException exception) {
+			rejectionReason = REJECTION_UPSTREAM;
 			errorResponseWriter(response, exception.getMessage(), exception.getRawStatusCode());
 		} catch (Exception exception) {
+			rejectionReason = REJECTION_FAILURE;
 			errorResponseWriter(response, exception.getMessage(), FHIRResources.OTHER_EXCEPTION_CODE);
 		}
+		logRejectedRequest(request, response, rejectionReason);
 		return false;
+	}
+
+	/**
+	 * One WARN for a rejected request. The path has no query string, and the
+	 * reason is a fixed category rather than an exception message.
+	 */
+	private void logRejectedRequest(HttpServletRequest request, HttpServletResponse response, String reason) {
+		log.warn("FHIR request rejected: method={} path={} status={} reason={}",
+			request.getMethod(), pathWithoutQuery(request), response.getStatus(), reason);
+	}
+
+	private static String pathWithoutQuery(HttpServletRequest request) {
+		String uri = request.getRequestURI();
+		if (uri == null) {
+			return "";
+		}
+		int query = uri.indexOf('?');
+		return query < 0 ? uri : uri.substring(0, query);
 	}
 
 	/**
@@ -185,7 +224,6 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 		headers.set(FHIRResources.AUTHORIZATION, token);
 		headers.set(FHIRResources.CLIENT, client);
 		HttpEntity<String> requestEntity = new HttpEntity<>(headers);
-		RestTemplate restTemplate = new RestTemplate();
 		ResponseEntity<String> authResponse = restTemplate.postForEntity(targetUrl, requestEntity, String.class);
 		return authResponse;
 	}

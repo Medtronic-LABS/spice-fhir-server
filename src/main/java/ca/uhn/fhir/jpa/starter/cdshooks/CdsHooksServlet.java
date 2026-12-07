@@ -100,7 +100,7 @@ public class CdsHooksServlet extends HttpServlet {
 					.setPrettyPrinting()
 					.create()
 					.toJson(JsonParser.parseString(objectMapper.writeValueAsString(serviceResponseJson)));
-			logger.info(jsonResponse);
+			logger.debug(jsonResponse);
 			response.setContentType("text/json;charset=UTF-8");
 			response.getWriter().println(jsonResponse);
 		} catch (BaseServerResponseException e) {
@@ -113,7 +113,7 @@ public class CdsHooksServlet extends HttpServlet {
 	}
 
 	private void logRequestInfo(CdsServiceRequestJson request, String jsonRequest) {
-		logger.info(jsonRequest);
+		logger.debug(jsonRequest);
 		logger.info("cds-hooks hook instance: {}", request.getHookInstance());
 		logger.info("cds-hooks local server address: {}", appProperties.getServer_address());
 		logger.info("cds-hooks fhir server address: {}", request.getFhirServer());

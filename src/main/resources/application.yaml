@@ -227,6 +227,16 @@ hapi:
       per_district_res_id_blocks_enabled: ${FHIR_PARTITION_PER_DISTRICT_RES_ID:true}
     custom-bean-packages: "ca.uhn.fhir.jpa.starter"
     custom-interceptor-classes: "ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor"
+    # UHIS-3150: HAPI access log (fhirtest.access). Upstream's Java default repeats
+    # Operation/UA/Params/ResponseEncoding twice, and Params carries search values
+    # (names, phone numbers, identifiers). Override it here rather than in AppProperties.java
+    # so the upstream file stays stock. Each field once, no ${requestParameters}.
+    # Override per environment with HAPI_FHIR_LOGGER_FORMAT if ever needed.
+    logger:
+      name: fhirtest.access
+      error_format: "ERROR - ${requestVerb} ${requestUrl}"
+      format: "Path[${servletPath}] Source[${requestHeader.x-forwarded-for}] Operation[${operationType} ${operationName} ${idOrResourceName}] UA[${requestHeader.user-agent}] ResponseEncoding[${responseEncodingNoDefault}]"
+      log_exceptions: true
     cors:
       allow_Credentials: "${HAPI_FHIR_CORS_ALLOW_CREDENTIALS:false}"
       allowed_origin:
@@ -252,6 +262,12 @@ hapi:
         refuse_to_fetch_third_party_urls: false
         fhir_version: R4
     inline_resource_storage_below_size: 4000
+
+# UHIS-3150: upstream logback.xml sets the CQL engine debug logger to DEBUG.
+# Spring applies logging.level after logback.xml loads, so this wins without editing that file.
+logging:
+  level:
+    org.opencds.cqf.cql.engine.debug: INFO
 
 info:
   git:
