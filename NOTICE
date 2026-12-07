@@ -1,0 +1,15 @@
+SPICE (spice-fhir-server)
+Copyright 2026 Medtronic LABS
+
+This product is licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+Clinical content (terminologies, risk tables, medication lists and similar reference data) that appears in
+this repository is not covered by the Apache License and stays under its owners' terms. See
+https://github.com/Medtronic-LABS/spice-platform/issues/18.
+
+This repository is a fork of the HAPI FHIR JPA Server Starter and includes HAPI FHIR
+(https://hapifhir.io), Copyright University Health Network and contributors, licensed under the Apache License 2.0.
+
+The server WAR also bundles Font Awesome 5.15.4 icons (CC BY 3.0, https://fontawesome.com/license/free) and other
+third-party libraries under their own licenses (for example Bouncy Castle, ICU4J, re2j, Saxon-HE).
+Their license terms apply to those components.
