@@ -109,7 +109,7 @@ public class AuthenticationInterceptor extends InterceptorAdapter {
 			errorResponseWriter(response, FHIRResources.UNAUTHORIZED_ERROR_MESSAGE, FHIRResources.UNAUTHORIZED_CODE);
 		} catch (HttpStatusCodeException exception) {
 			rejectionReason = REJECTION_UPSTREAM;
-			errorResponseWriter(response, exception.getMessage(), exception.getRawStatusCode());
+			errorResponseWriter(response, exception.getMessage(), exception.getStatusCode().value());
 		} catch (Exception exception) {
 			rejectionReason = REJECTION_FAILURE;
 			errorResponseWriter(response, exception.getMessage(), FHIRResources.OTHER_EXCEPTION_CODE);
