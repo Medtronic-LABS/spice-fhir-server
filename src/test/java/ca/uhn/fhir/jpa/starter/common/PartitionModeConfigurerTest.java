@@ -6,6 +6,7 @@ import ca.uhn.fhir.jpa.partition.PartitionManagementProvider;
 import ca.uhn.fhir.jpa.searchparam.extractor.ISearchParamExtractor;
 import ca.uhn.fhir.jpa.starter.AppProperties;
 import ca.uhn.fhir.rest.server.RestfulServer;
+import ca.uhn.fhir.storage.TransactionBundleNormalizer;
 import ca.uhn.fhir.rest.server.interceptor.partition.RequestTenantPartitionInterceptor;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,7 @@ class PartitionModeConfigurerTest {
 	private final RestfulServer myRestfulServer = mock(RestfulServer.class);
 	private final PartitionManagementProvider myPartitionManagementProvider = mock(PartitionManagementProvider.class);
 	private final DaoRegistry myDaoRegistry = mock(DaoRegistry.class);
+	private final TransactionBundleNormalizer myTransactionBundleNormalizer = mock(TransactionBundleNormalizer.class);
 
 	private void configure() {
 		when(myAppProperties.getPartitioning()).thenReturn(myPartitioning);
@@ -33,7 +35,8 @@ class PartitionModeConfigurerTest {
 				myPartitionSettings,
 				myRestfulServer,
 				myPartitionManagementProvider,
-				myDaoRegistry);
+				myDaoRegistry,
+				myTransactionBundleNormalizer);
 	}
 
 	@Test

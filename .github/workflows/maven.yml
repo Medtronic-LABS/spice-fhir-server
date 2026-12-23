@@ -29,6 +29,8 @@ jobs:
     # Same goal as the Bitbucket pipeline. `verify` (the integration tests) is left out until they run on CI:
     # they fail on missing properties such as app.validate-token-api.
     - name: Build with Maven
+      env:
+        MAVEN_OPTS: "-Xmx4g"
       run: mvn -B clean package spring-boot:repackage -Pboot
     - name: Check the WAR was built
       run: test -f target/ROOT.war

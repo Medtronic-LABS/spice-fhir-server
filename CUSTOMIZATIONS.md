@@ -152,3 +152,31 @@ markers; the only conflict was upstream's constructor-signature change (unrelate
 mode). In `application.yaml`, the new `spring.flyway.placeholders` block and the expanded
 `hapi.fhir.partitioning.*` comments also merged in cleanly, outside all four pre-existing conflict
 regions. No new migration file conflicts (the whole `db/migration/` directory is SPICE-only).
+
+## HAPI FHIR 9.0.0 / Spring Boot 4 upgrade notes (UHIS-3903 spike)
+
+Merged upstream `image/v9.0.0-1` into `uhis-dev`. Resolutions (build and unit tests only; not yet run against a database, see UHIS-3904):
+
+| File | Resolution |
+|---|---|
+| `PartitionModeConfigurer.java` + its test | Took upstream's new `TransactionBundleNormalizer` constructor parameter; kept our request-tenant (`SharedTypeDefaultPartitionInterceptor`) and single-partition branches. |
+| `pom.xml` | Upstream's parent (HAPI 9.0.0), clinical-reasoning 4.16.0, micrometer BOM; dropped our `spring_boot_version`/`spring_security_version`/`postgresql.version`/`logback_version` pins and the explicit `spring-security-core` dependency (build compiles without it). Kept our Flyway, nimbus-jose-jwt and test-scope re-scoping changes. |
+| `application.yaml` | Rebuilt from upstream's file so the diff to upstream is only our functional overrides (~160 lines), not a rewrite: upstream's comments, sections and optional keys are kept verbatim. Effective values were verified identical to our pre-merge config except for upstream keys we did not have before: `binary_storage_minimum_binary_size: 4000`, `logical_urls`, `search_prefetch_thresholds: 13,503,2003,-1`, `bulk_export_file_retention_period_hours: 2`, `spring.application.name`, and the `spring.ai.mcp` block. MCP is kept OFF with `spring.ai.mcp.server.enabled: false` (a one-line override; `McpServerConfig` only activates when true). Re-check the first three in UHIS-3904. |
+| `Dockerfile` | Kept ours (distroless, prebuilt WAR); it already uses the Boot 4 `org.springframework.boot.loader.launch.PropertiesLauncher`. Upstream's new build stages were not taken. |
+| `charts/hapi-fhir-jpaserver/*` | Replaced with upstream's chart 0.25.0 wholesale (see below). `helm dependency build`, `helm lint` and `helm template` (with and without `autoscaling.enabled`) pass. |
+| `AuthenticationInterceptor.java` | Spring 7 removed `HttpStatusCodeException.getRawStatusCode()`; now `getStatusCode().value()`. |
+
+### Helm chart (reviewed during UHIS-3903)
+
+`charts/hapi-fhir-jpaserver` is an old upstream copy (restored in commit 7a3a740, image tag v6.10.1, Bitnami PostgreSQL sub-chart) and nothing in `deploy-scripts` references it; real deployments use the manifests in the deploy-scripts repo. Keeping our copy was not an option because the merge auto-took upstream's `deployment.yaml` and new HPA template, which read `.Values.autoscaling.enabled` and fail on our old `values.yaml`. We therefore adopted upstream's chart:
+
+- Chart 0.25.0 (appVersion 8.8.0, image tag `v8.8.0-1`; it does not yet track HAPI 9.0.0), PostgreSQL sub-chart switched from Bitnami to CloudPirates (`postgresql` values key renamed to `postgres`: breaking for anyone with custom values).
+- Adds an HPA (`autoscaling.*`), `extraInitContainers`, resource presets, and stricter pod security defaults (non-root uid/gid 65532, RuntimeDefault seccomp), which match our distroless `nonroot` image.
+- Per the minimal-divergence policy (keep upstream files as-is to ease future upgrades) the chart is kept even though unused.
+- We lose our earlier loosening of those security contexts and our old image tag. Anyone deploying this chart must set `image.repository`/`image.tag` to our own image.
+- Known upstream noise: `helm template` warns `postgres.initContainers: Not a table`.
+
+### Spike 2 findings (UHIS-3904)
+- Spring Boot 4 moved Flyway auto-config out of `spring-boot-autoconfigure`: `flyway-core` alone silently skips all migrations. `pom.xml` now adds `spring-boot-starter-flyway`.
+- HAPI 9.0.0 adds schema (`bt2_job_attachment*`, wider `hfj_search.search_uuid`, terminology version columns, 3 indexes) that `hbm2ddl=validate` rejects. `V2026_12_10_000__Hapi_9_0_Schema_Gaps.sql` adds them idempotently.
+- Single-partition mode requires `FHIR_PARTITION_PER_DISTRICT_RES_ID=false` (existing guard).
