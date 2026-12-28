@@ -566,7 +566,9 @@ hapi:
     # O. Storage / Pagination / Caching
     # -------------------------------------------------------------------------------
     # max_binary_size: 104857600
-    # max_page_size: 200
+    # Keep this set (UHIS-4065). When unset it defaults to Integer.MAX_VALUE, which overflows in HAPI 9 and
+    # breaks following "next" links past about 2,000 results ("No parameter labelled '?N'").
+    max_page_size: ${HAPI_MAX_PAGE_SIZE:1000000}
     # retain_cached_searches_mins: 60
     # reuse_cached_search_results_millis: 60000
     # binary_storage_enabled: true
