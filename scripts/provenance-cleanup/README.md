@@ -172,7 +172,7 @@ this is why the backup step is mandatory, not optional.
   goes direct to Postgres — but they're relevant if a future iteration prefers the FHIR
   REST `$expunge` path instead of direct SQL).
 - Pull the real prod candidate count/size via step 1 before deciding on a maintenance
-  window — the ~12-20GB figure on file is extrapolated from BRAC prod's known Observation
+  window — the ~12-20GB figure on file is extrapolated from one production deployment's known Observation
   count, not a live query.
 - Decide `VACUUM FULL` vs `pg_repack` for prod's affected partitions given their real size
   and how much lock time is tolerable.

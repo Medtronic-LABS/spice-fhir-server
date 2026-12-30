@@ -21,7 +21,7 @@ extension is written.
 | FHIR database | `fhir_dev` | `fhir_prod_2` (training, despite the name) | get from DevOps |
 | DB host | `10.237.0.5` | `10.237.0.5` | get from DevOps |
 | Reached through | training bastion | training bastion | get from DevOps |
-| k8s namespace | confirm with `kubectl get ns` | `spice-uhis-training` | `bhp-uhis-prod` |
+| k8s namespace | confirm with `kubectl get ns` | `spice-uhis-training` | `<prod-namespace>` |
 | deploy-scripts config | `overlays/dev/config.env` | `overlays/training/config.env` | `overlays/prod/config.env` |
 
 Dev and training are on the same DB server. Check the database name before every command.
@@ -159,7 +159,7 @@ value already in an extension keeps being written there.
   `valueBoolean`, `monthly-income` is `valueDecimal`, the rest `valueString`.
 - No new versions are created and `pid` and `_lastUpdated` are not changed, so devices do not re-sync.
 - These values are no longer searchable after conversion.
-- Staging follows the same steps with `overlays/staging/config.env` and namespace `bhp-uhis-staging`.
+- Staging follows the same steps with `overlays/staging/config.env` and namespace `<staging-namespace>`.
 
 ## Local (for testing)
 
